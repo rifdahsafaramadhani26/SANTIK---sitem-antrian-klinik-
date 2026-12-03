@@ -1,49 +1,325 @@
 
 <?php
 
+// =============================================
+// HEADER API
+// =============================================
+
 header("Content-Type: application/json; charset=UTF-8");
 header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
 
-// =================================
+header(
+    "Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS"
+);
+
+header(
+    "Access-Control-Allow-Headers: Content-Type"
+);
+
+
+// =============================================
 // MENANGANI PREFLIGHT REQUEST
-// =================================
+// =============================================
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+
     http_response_code(200);
     exit;
+
 }
+
+
+// =============================================
+// KONEKSI DATABASE
+// =============================================
 
 require_once __DIR__ . "/../../config/database.php";
 
+
+// =============================================
+// FUNGSI RESPONSE JSON
+// =============================================
+
+function responseJson(
+    $status,
+    $message,
+    $data = null,
+    $httpCode = 200
+) {
+
+    http_response_code($httpCode);
+
+    $response = [
+        "status" => $status,
+        "message" => $message
+    ];
+
+    if ($data !== null) {
+
+        $response["data"] = $data;
+
+    }
+
+    echo json_encode(
+        $response,
+        JSON_UNESCAPED_UNICODE
+    );
+
+    exit;
+
+}
+
+
+// =============================================
+// MEMBACA INPUT JSON
+// =============================================
+
+function bacaInputJson() {
+
+    $rawInput = file_get_contents("php://input");
+
+    $input = json_decode(
+        $rawInput,
+        true
+    );
+
+    if (
+        !is_array($input) ||
+        json_last_error() !== JSON_ERROR_NONE
+    ) {
+
+        throw new InvalidArgumentException(
+            "Format data JSON tidak valid"
+        );
+
+    }
+
+    return $input;
+
+}
+
+
+// =============================================
+// VALIDASI DATA PASIEN
+// =============================================
+
+function validasiPasien($input) {
+
+    // Mengambil data dari JSON
+
+    $nama = trim(
+        $input['nama_pasien'] ?? ''
+    );
+
+    $tanggalLahir = trim(
+        $input['tanggal_lahir'] ?? ''
+    );
+
+    $jenisKelamin = trim(
+        $input['jenis_kelamin'] ?? ''
+    );
+
+    $noTelepon = trim(
+        $input['no_telepon'] ?? ''
+    );
+
+    $alamat = trim(
+        $input['alamat'] ?? ''
+    );
+
+
+    // -----------------------------------------
+    // VALIDASI NAMA PASIEN
+    // -----------------------------------------
+
+    if ($nama === '') {
+
+        throw new InvalidArgumentException(
+            "Nama pasien wajib diisi"
+        );
+
+    }
+
+    if (mb_strlen($nama, 'UTF-8') > 100) {
+
+        throw new InvalidArgumentException(
+            "Nama maksimal 100 karakter"
+        );
+
+    }
+
+
+    // -----------------------------------------
+    // VALIDASI TANGGAL LAHIR
+    // -----------------------------------------
+
+    if ($tanggalLahir !== '') {
+
+        $tanggal = DateTime::createFromFormat(
+            '!Y-m-d',
+            $tanggalLahir
+        );
+
+        if (
+            !$tanggal ||
+            $tanggal->format('Y-m-d') !== $tanggalLahir
+        ) {
+
+            throw new InvalidArgumentException(
+                "Format tanggal harus YYYY-MM-DD"
+            );
+
+        }
+
+    } else {
+
+        $tanggalLahir = null;
+
+    }
+
+
+    // -----------------------------------------
+    // VALIDASI JENIS KELAMIN
+    // -----------------------------------------
+
+    if (
+        $jenisKelamin !== '' &&
+        !in_array(
+            $jenisKelamin,
+            ['L', 'P'],
+            true
+        )
+    ) {
+
+        throw new InvalidArgumentException(
+            "Jenis kelamin harus L atau P"
+        );
+
+    }
+
+    if ($jenisKelamin === '') {
+
+        $jenisKelamin = null;
+
+    }
+
+
+    // -----------------------------------------
+    // VALIDASI NOMOR TELEPON
+    // -----------------------------------------
+
+    if ($noTelepon === '') {
+
+        $noTelepon = null;
+
+    }
+
+    if (
+        $noTelepon !== null &&
+        strlen($noTelepon) > 20
+    ) {
+
+        throw new InvalidArgumentException(
+            "Nomor telepon maksimal 20 karakter"
+        );
+
+    }
+
+
+    // -----------------------------------------
+    // VALIDASI ALAMAT
+    // -----------------------------------------
+
+    if ($alamat === '') {
+
+        $alamat = null;
+
+    }
+
+
+    // -----------------------------------------
+    // MENGEMBALIKAN DATA YANG VALID
+    // -----------------------------------------
+
+    return [
+
+        "nama_pasien" => $nama,
+
+        "tanggal_lahir" => $tanggalLahir,
+
+        "jenis_kelamin" => $jenisKelamin,
+
+        "no_telepon" => $noTelepon,
+
+        "alamat" => $alamat
+
+    ];
+
+}
+
+
+// =============================================
+// PROSES API
+// =============================================
+
 try {
 
+    // -----------------------------------------
+    // MEMBUAT KONEKSI DATABASE
+    // -----------------------------------------
+
     $database = new Database();
+
     $conn = $database->getConnection();
 
     $conn->set_charset("utf8mb4");
 
     $method = $_SERVER['REQUEST_METHOD'];
 
-    // =================================
+
+    // =========================================
     // GET: MENGAMBIL DATA PASIEN
-    // =================================
+    // =========================================
 
     if ($method === 'GET') {
 
-        $keyword = trim($_GET['search'] ?? '');
+        // -------------------------------------
+        // PARAMETER PENCARIAN
+        // -------------------------------------
+
+        $keyword = trim(
+            $_GET['search'] ?? ''
+        );
+
+
+        // -------------------------------------
+        // PARAMETER PAGINATION
+        // -------------------------------------
 
         $limit = isset($_GET['limit'])
-            ? (int) $_GET['limit'] : 50;
+            ? (int) $_GET['limit']
+            : 50;
 
         $page = isset($_GET['page'])
-            ? (int) $_GET['page'] : 1;
+            ? (int) $_GET['page']
+            : 1;
 
-        $limit = max(1, min($limit, 100));
-        $page = max(1, $page);
+        $limit = max(
+            1,
+            min($limit, 10000)
+        );
+
+        $page = max(
+            1,
+            $page
+        );
 
         $offset = ($page - 1) * $limit;
+
+
+        // -------------------------------------
+        // QUERY PENCARIAN PASIEN
+        // -------------------------------------
 
         if ($keyword !== '') {
 
@@ -55,10 +331,14 @@ try {
                         jenis_kelamin,
                         no_telepon,
                         alamat
+
                     FROM pasien
+
                     WHERE nama_pasien LIKE ?
                        OR no_rekam_medis LIKE ?
+
                     ORDER BY id_pasien DESC
+
                     LIMIT ? OFFSET ?";
 
             $stmt = $conn->prepare($sql);
@@ -75,6 +355,10 @@ try {
 
         } else {
 
+            // ---------------------------------
+            // QUERY SEMUA DATA PASIEN
+            // ---------------------------------
+
             $sql = "SELECT
                         id_pasien,
                         no_rekam_medis,
@@ -83,8 +367,11 @@ try {
                         jenis_kelamin,
                         no_telepon,
                         alamat
+
                     FROM pasien
+
                     ORDER BY id_pasien DESC
+
                     LIMIT ? OFFSET ?";
 
             $stmt = $conn->prepare($sql);
@@ -94,166 +381,146 @@ try {
                 $limit,
                 $offset
             );
+
         }
+
+
+        // -------------------------------------
+        // MENJALANKAN QUERY
+        // -------------------------------------
 
         $stmt->execute();
 
         $result = $stmt->get_result();
 
-        $data = $result->fetch_all(MYSQLI_ASSOC);
-
-        echo json_encode([
-            "status" => true,
-            "message" => "Data pasien berhasil diambil",
-            "page" => $page,
-            "limit" => $limit,
-            "total_data_ditampilkan" => count($data),
-            "data" => $data
-        ], JSON_UNESCAPED_UNICODE);
+        $data = $result->fetch_all(
+            MYSQLI_ASSOC
+        );
 
         $stmt->close();
+
+
+        // -------------------------------------
+        // RESPONSE GET
+        //
+        // PENTING:
+        // data HARUS LANGSUNG BERUPA ARRAY.
+        // Jangan membungkus data di dalam objek
+        // yang memiliki data lagi.
+        // -------------------------------------
+
+        http_response_code(200);
+
+        echo json_encode([
+
+            "status" => true,
+
+            "message" => "Data pasien berhasil diambil",
+
+            "page" => $page,
+
+            "limit" => $limit,
+
+            "total_data_ditampilkan" => count($data),
+
+            "data" => $data
+
+        ], JSON_UNESCAPED_UNICODE);
+
+        exit;
+
     }
 
-    // =================================
+
+    // =========================================
     // POST: TAMBAH DATA PASIEN
-    // =================================
+    // =========================================
 
     elseif ($method === 'POST') {
 
-        $input = json_decode(
-            file_get_contents("php://input"),
-            true
-        );
+        // -------------------------------------
+        // MEMBACA INPUT
+        // -------------------------------------
 
-        if (!is_array($input)) {
-            throw new Exception("Format data tidak valid");
-        }
+        $input = bacaInputJson();
 
-        $nama = trim($input['nama_pasien'] ?? '');
+        $pasien = validasiPasien($input);
 
-        $tanggalLahir = trim(
-            $input['tanggal_lahir'] ?? ''
-        );
 
-        $jenisKelamin = trim(
-            $input['jenis_kelamin'] ?? ''
-        );
+        // -------------------------------------
+        // MEMULAI TRANSAKSI
+        // -------------------------------------
 
-        $noTelepon = trim(
-            $input['no_telepon'] ?? ''
-        );
-
-        $alamat = trim(
-            $input['alamat'] ?? ''
-        );
-
-        // Validasi nama
-        if ($nama === '') {
-            throw new Exception("Nama pasien wajib diisi");
-        }
-
-        if (mb_strlen($nama) > 100) {
-            throw new Exception("Nama maksimal 100 karakter");
-        }
-
-        // Validasi tanggal lahir
-        if ($tanggalLahir !== '') {
-
-            $tanggal = DateTime::createFromFormat(
-                '!Y-m-d',
-                $tanggalLahir
-            );
-
-            if (
-                !$tanggal ||
-                $tanggal->format('Y-m-d') !== $tanggalLahir
-            ) {
-                throw new Exception(
-                    "Format tanggal harus YYYY-MM-DD"
-                );
-            }
-
-        } else {
-            $tanggalLahir = null;
-        }
-
-        // Validasi jenis kelamin
-        if (
-            $jenisKelamin !== '' &&
-            !in_array($jenisKelamin, ['L', 'P'], true)
-        ) {
-            throw new Exception(
-                "Jenis kelamin harus L atau P"
-            );
-        }
-
-        if ($jenisKelamin === '') {
-            $jenisKelamin = null;
-        }
-
-        if ($noTelepon === '') {
-            $noTelepon = null;
-        }
-
-        if ($alamat === '') {
-            $alamat = null;
-        }
-
-        if (
-            $noTelepon !== null &&
-            strlen($noTelepon) > 20
-        ) {
-            throw new Exception(
-                "Nomor telepon maksimal 20 karakter"
-            );
-        }
-
-        // Mulai transaksi
         $conn->begin_transaction();
 
         try {
 
-            // Nomor sementara
+            // ---------------------------------
+            // NOMOR REKAM MEDIS SEMENTARA
+            // ---------------------------------
+
             $nomorSementara = "TMP-" . bin2hex(
                 random_bytes(12)
             );
 
+
+            // ---------------------------------
+            // INSERT DATA PASIEN
+            // ---------------------------------
+
             $sql = "INSERT INTO pasien (
+
                         no_rekam_medis,
                         nama_pasien,
                         tanggal_lahir,
                         jenis_kelamin,
                         no_telepon,
                         alamat
+
                     ) VALUES (?, ?, ?, ?, ?, ?)";
 
             $stmt = $conn->prepare($sql);
 
             $stmt->bind_param(
                 "ssssss",
+
                 $nomorSementara,
-                $nama,
-                $tanggalLahir,
-                $jenisKelamin,
-                $noTelepon,
-                $alamat
+
+                $pasien['nama_pasien'],
+
+                $pasien['tanggal_lahir'],
+
+                $pasien['jenis_kelamin'],
+
+                $pasien['no_telepon'],
+
+                $pasien['alamat']
             );
 
             $stmt->execute();
 
-            // Ambil ID otomatis
+            // Mengambil ID otomatis dari database
+
             $idPasien = $conn->insert_id;
 
             $stmt->close();
 
-            // Buat nomor rekam medis
+
+            // ---------------------------------
+            // MEMBUAT NOMOR REKAM MEDIS
+            // ---------------------------------
+
             $noRekamMedis = "RM-" . $idPasien;
 
             $sqlUpdate = "UPDATE pasien
+
                           SET no_rekam_medis = ?
+
                           WHERE id_pasien = ?";
 
-            $stmtUpdate = $conn->prepare($sqlUpdate);
+            $stmtUpdate = $conn->prepare(
+                $sqlUpdate
+            );
 
             $stmtUpdate->bind_param(
                 "si",
@@ -262,258 +529,420 @@ try {
             );
 
             $stmtUpdate->execute();
+
             $stmtUpdate->close();
 
-            // Simpan transaksi
+
+            // ---------------------------------
+            // SIMPAN TRANSAKSI
+            // ---------------------------------
+
             $conn->commit();
 
-            echo json_encode([
-                "status" => true,
-                "message" => "Pasien berhasil ditambahkan",
-                "data" => [
+
+            // ---------------------------------
+            // RESPONSE POST
+            // ---------------------------------
+
+            responseJson(
+
+                true,
+
+                "Pasien berhasil ditambahkan",
+
+                [
+
                     "id_pasien" => $idPasien,
+
                     "no_rekam_medis" => $noRekamMedis,
-                    "nama_pasien" => $nama
-                ]
-            ], JSON_UNESCAPED_UNICODE);
+
+                    "nama_pasien" => $pasien['nama_pasien']
+
+                ],
+
+                201
+
+            );
 
         } catch (Throwable $e) {
 
             $conn->rollback();
 
             throw $e;
+
         }
+
     }
 
-    // =================================
-    // PUT: UBAH DATA PASIEN
-    // =================================
+
+    // =========================================
+    // PUT: UBAH / UPDATE DATA PASIEN
+    // =========================================
 
     elseif ($method === 'PUT') {
 
-        $input = json_decode(
-            file_get_contents("php://input"),
-            true
-        );
+        // -------------------------------------
+        // MEMBACA INPUT JSON
+        // -------------------------------------
 
-        if (!is_array($input)) {
-            throw new Exception("Format data tidak valid");
-        }
+        $input = bacaInputJson();
 
-        $id = (int) ($input['id_pasien'] ?? 0);
 
-        $nama = trim($input['nama_pasien'] ?? '');
+        // -------------------------------------
+        // MENGAMBIL ID PASIEN
+        // -------------------------------------
 
-        $tanggalLahir = trim(
-            $input['tanggal_lahir'] ?? ''
-        );
+        $idPasien = isset($input['id_pasien'])
+            ? (int) $input['id_pasien']
+            : 0;
 
-        $jenisKelamin = trim(
-            $input['jenis_kelamin'] ?? ''
-        );
+        if ($idPasien <= 0) {
 
-        $noTelepon = trim(
-            $input['no_telepon'] ?? ''
-        );
-
-        $alamat = trim(
-            $input['alamat'] ?? ''
-        );
-
-        // Validasi ID
-        if ($id <= 0) {
-            throw new Exception("ID pasien tidak valid");
-        }
-
-        // Validasi nama
-        if ($nama === '') {
-            throw new Exception("Nama pasien wajib diisi");
-        }
-
-        if (mb_strlen($nama) > 100) {
-            throw new Exception("Nama maksimal 100 karakter");
-        }
-
-        // Validasi tanggal
-        if ($tanggalLahir !== '') {
-
-            $tanggal = DateTime::createFromFormat(
-                '!Y-m-d',
-                $tanggalLahir
+            throw new InvalidArgumentException(
+                "ID pasien tidak valid"
             );
 
-            if (
-                !$tanggal ||
-                $tanggal->format('Y-m-d') !== $tanggalLahir
-            ) {
-                throw new Exception(
-                    "Format tanggal harus YYYY-MM-DD"
+        }
+
+
+        // -------------------------------------
+        // VALIDASI DATA PASIEN
+        // -------------------------------------
+
+        $pasien = validasiPasien($input);
+
+
+        // -------------------------------------
+        // MEMULAI TRANSAKSI
+        // -------------------------------------
+
+        $conn->begin_transaction();
+
+        try {
+
+            // ---------------------------------
+            // CEK DATA PASIEN BERDASARKAN ID
+            // ---------------------------------
+
+            $sqlCek = "SELECT id_pasien
+
+                       FROM pasien
+
+                       WHERE id_pasien = ?";
+
+            $stmtCek = $conn->prepare(
+                $sqlCek
+            );
+
+            $stmtCek->bind_param(
+                "i",
+                $idPasien
+            );
+
+            $stmtCek->execute();
+
+            $hasilCek = $stmtCek->get_result();
+
+            if ($hasilCek->num_rows === 0) {
+
+                $stmtCek->close();
+
+                throw new InvalidArgumentException(
+                    "Data pasien tidak ditemukan"
                 );
+
             }
 
-        } else {
-            $tanggalLahir = null;
-        }
+            $stmtCek->close();
 
-        // Validasi jenis kelamin
-        if (
-            $jenisKelamin !== '' &&
-            !in_array($jenisKelamin, ['L', 'P'], true)
-        ) {
-            throw new Exception(
-                "Jenis kelamin harus L atau P"
+
+            // ---------------------------------
+            // QUERY UPDATE DATA PASIEN
+            // ---------------------------------
+
+            $sqlUpdate = "UPDATE pasien SET
+
+                            nama_pasien = ?,
+
+                            tanggal_lahir = ?,
+
+                            jenis_kelamin = ?,
+
+                            no_telepon = ?,
+
+                            alamat = ?
+
+                          WHERE id_pasien = ?";
+
+            $stmtUpdate = $conn->prepare(
+                $sqlUpdate
             );
-        }
 
-        if ($jenisKelamin === '') {
-            $jenisKelamin = null;
-        }
+            $stmtUpdate->bind_param(
+                "sssssi",
 
-        if ($noTelepon === '') {
-            $noTelepon = null;
-        }
+                $pasien['nama_pasien'],
 
-        if ($alamat === '') {
-            $alamat = null;
-        }
+                $pasien['tanggal_lahir'],
 
-        if (
-            $noTelepon !== null &&
-            strlen($noTelepon) > 20
-        ) {
-            throw new Exception(
-                "Nomor telepon maksimal 20 karakter"
+                $pasien['jenis_kelamin'],
+
+                $pasien['no_telepon'],
+
+                $pasien['alamat'],
+
+                $idPasien
             );
+
+            $stmtUpdate->execute();
+
+            $stmtUpdate->close();
+
+
+            // ---------------------------------
+            // SIMPAN PERUBAHAN
+            // ---------------------------------
+
+            $conn->commit();
+
+
+            // ---------------------------------
+            // RESPONSE PUT
+            // ---------------------------------
+
+            responseJson(
+
+                true,
+
+                "Data pasien berhasil diperbarui",
+
+                [
+
+                    "id_pasien" => $idPasien,
+
+                    "nama_pasien" => $pasien['nama_pasien'],
+
+                    "tanggal_lahir" => $pasien['tanggal_lahir'],
+
+                    "jenis_kelamin" => $pasien['jenis_kelamin'],
+
+                    "no_telepon" => $pasien['no_telepon'],
+
+                    "alamat" => $pasien['alamat']
+
+                ]
+
+            );
+
+        } catch (Throwable $e) {
+
+            $conn->rollback();
+
+            throw $e;
+
         }
 
-        // Periksa keberadaan pasien
-        $cek = $conn->prepare(
-            "SELECT id_pasien
-             FROM pasien
-             WHERE id_pasien = ?"
-        );
-
-        $cek->bind_param("i", $id);
-
-        $cek->execute();
-
-        $hasilCek = $cek->get_result();
-
-        if ($hasilCek->num_rows === 0) {
-
-            $cek->close();
-
-            throw new Exception("Pasien tidak ditemukan");
-        }
-
-        $cek->close();
-
-        // Update data pasien
-        $sql = "UPDATE pasien SET
-                    nama_pasien = ?,
-                    tanggal_lahir = ?,
-                    jenis_kelamin = ?,
-                    no_telepon = ?,
-                    alamat = ?
-                WHERE id_pasien = ?";
-
-        $stmt = $conn->prepare($sql);
-
-        $stmt->bind_param(
-            "sssssi",
-            $nama,
-            $tanggalLahir,
-            $jenisKelamin,
-            $noTelepon,
-            $alamat,
-            $id
-        );
-
-        $stmt->execute();
-
-        $stmt->close();
-
-        echo json_encode([
-            "status" => true,
-            "message" => "Data pasien berhasil diubah",
-            "id_pasien" => $id
-        ], JSON_UNESCAPED_UNICODE);
     }
 
-    // =================================
+
+    // =========================================
     // DELETE: HAPUS DATA PASIEN
-    // =================================
+    // =========================================
 
     elseif ($method === 'DELETE') {
 
-        $input = json_decode(
-            file_get_contents("php://input"),
-            true
-        );
+        // -------------------------------------
+        // MEMBACA INPUT JSON
+        // -------------------------------------
 
-        if (!is_array($input)) {
-            throw new Exception("Format data tidak valid");
+        $input = bacaInputJson();
+
+
+        // -------------------------------------
+        // MENGAMBIL ID PASIEN
+        // -------------------------------------
+
+        $idPasien = isset($input['id_pasien'])
+            ? (int) $input['id_pasien']
+            : 0;
+
+        if ($idPasien <= 0) {
+
+            throw new InvalidArgumentException(
+                "ID pasien tidak valid"
+            );
+
         }
 
-        $id = (int) ($input['id_pasien'] ?? 0);
 
-        if ($id <= 0) {
-            throw new Exception("ID pasien tidak valid");
+        // -------------------------------------
+        // MEMULAI TRANSAKSI
+        // -------------------------------------
+
+        $conn->begin_transaction();
+
+        try {
+
+            // ---------------------------------
+            // CEK DATA PASIEN
+            // ---------------------------------
+
+            $sqlCek = "SELECT id_pasien
+
+                       FROM pasien
+
+                       WHERE id_pasien = ?";
+
+            $stmtCek = $conn->prepare(
+                $sqlCek
+            );
+
+            $stmtCek->bind_param(
+                "i",
+                $idPasien
+            );
+
+            $stmtCek->execute();
+
+            $hasilCek = $stmtCek->get_result();
+
+            if ($hasilCek->num_rows === 0) {
+
+                $stmtCek->close();
+
+                throw new InvalidArgumentException(
+                    "Data pasien tidak ditemukan"
+                );
+
+            }
+
+            $stmtCek->close();
+
+
+            // ---------------------------------
+            // DELETE DATA PASIEN
+            // ---------------------------------
+
+            $sqlDelete = "DELETE FROM pasien
+
+                          WHERE id_pasien = ?";
+
+            $stmtDelete = $conn->prepare(
+                $sqlDelete
+            );
+
+            $stmtDelete->bind_param(
+                "i",
+                $idPasien
+            );
+
+            $stmtDelete->execute();
+
+            $stmtDelete->close();
+
+
+            // ---------------------------------
+            // SIMPAN TRANSAKSI
+            // ---------------------------------
+
+            $conn->commit();
+
+
+            // ---------------------------------
+            // RESPONSE DELETE
+            // ---------------------------------
+
+            responseJson(
+
+                true,
+
+                "Data pasien berhasil dihapus",
+
+                [
+
+                    "id_pasien" => $idPasien
+
+                ]
+
+            );
+
+        } catch (Throwable $e) {
+
+            $conn->rollback();
+
+            throw $e;
+
         }
 
-        $sql = "DELETE FROM pasien
-                WHERE id_pasien = ?";
-
-        $stmt = $conn->prepare($sql);
-
-        $stmt->bind_param("i", $id);
-
-        $stmt->execute();
-
-        if ($stmt->affected_rows === 0) {
-
-            $stmt->close();
-
-            throw new Exception("Pasien tidak ditemukan");
-        }
-
-        $stmt->close();
-
-        echo json_encode([
-            "status" => true,
-            "message" => "Pasien berhasil dihapus",
-            "id_pasien" => $id
-        ], JSON_UNESCAPED_UNICODE);
     }
 
-    // =================================
+
+    // =========================================
     // METHOD TIDAK DIIZINKAN
-    // =================================
+    // =========================================
 
     else {
 
-        http_response_code(405);
+        responseJson(
 
-        echo json_encode([
-            "status" => false,
-            "message" => "Method tidak diizinkan"
-        ], JSON_UNESCAPED_UNICODE);
+            false,
+
+            "Method tidak diizinkan",
+
+            null,
+
+            405
+
+        );
+
     }
 
-    $conn->close();
-
-} catch (Throwable $e) {
-
-    if (isset($conn)) {
-        $conn->close();
-    }
-
-    if (http_response_code() < 400) {
-        http_response_code(400);
-    }
-
-    echo json_encode([
-        "status" => false,
-        "message" => $e->getMessage()
-    ], JSON_UNESCAPED_UNICODE);
 }
+
+
+// =============================================
+// PENANGANAN ERROR VALIDASI
+// =============================================
+
+catch (InvalidArgumentException $e) {
+
+    responseJson(
+
+        false,
+
+        $e->getMessage(),
+
+        null,
+
+        400
+
+    );
+
+}
+
+
+// =============================================
+// PENANGANAN ERROR SERVER
+// =============================================
+
+catch (Throwable $e) {
+
+    error_log(
+        "Pasien API Error: " . $e->getMessage()
+    );
+
+    responseJson(
+
+        false,
+
+        "Terjadi kesalahan pada server: " . $e->getMessage(),
+
+        null,
+
+        500
+
+    );
+
+}
+
+?>

@@ -5,10 +5,9 @@ import com.klinik.antrian.api.PasienApi;
 import com.klinik.antrian.view.pasien.PasienView;
 
 import com.google.gson.JsonObject;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import java.util.concurrent.ExecutionException;
 
 public class PasienController {
@@ -16,30 +15,119 @@ public class PasienController {
     private final PasienView view;
     private final PasienApi api;
 
-    private static final int LIMIT = 50;
-
     public PasienController(PasienView view) {
 
         this.view = view;
         this.api = new PasienApi();
 
-        // Tombol pencarian
-        view.getBtnCari().addActionListener(e -> {
-            muatPasien(view.getKeyword());
-        });
+        // =================================
+        // TOMBOL HAPUS PASIEN
+        // =================================
 
-        // Tombol refresh
-        view.getBtnRefresh().addActionListener(e -> {
-            muatPasien("");
-        });
+        view.getBtnHapus().addActionListener(e -> hapusPasien());
 
-        // Tampilkan data pertama kali
-        muatPasien("");
     }
 
-    // Mengambil data pasien dari API
-    public void muatPasien(String keyword) {
+    // =================================
+    // PROSES HAPUS PASIEN
+    // =================================
 
+    private void hapusPasien() {
+
+        // Memastikan pasien dipilih
+
+        int selectedRow =
+            view.getTabelPasien().getSelectedRow();
+
+        if (selectedRow == -1) {
+
+            JOptionPane.showMessageDialog(
+                view,
+                "Silakan pilih pasien yang ingin dihapus terlebih dahulu!",
+                "Peringatan",
+                JOptionPane.WARNING_MESSAGE
+            );
+
+            return;
+        }
+
+        // Mengambil baris model
+        // Aman jika tabel menggunakan sorting
+
+        int modelRow =
+            view.getTabelPasien().convertRowIndexToModel(
+                selectedRow
+            );
+
+        DefaultTableModel model = view.getModel();
+
+        // Mengambil ID pasien
+
+        int idPasien;
+
+        try {
+
+            idPasien = Integer.parseInt(
+                model.getValueAt(modelRow, 0).toString()
+            );
+
+        } catch (Exception e) {
+
+            JOptionPane.showMessageDialog(
+                view,
+                "ID pasien tidak valid!",
+                "Kesalahan",
+                JOptionPane.ERROR_MESSAGE
+            );
+
+            return;
+        }
+
+        // Mengambil nama pasien
+
+        String namaPasien =
+            model.getValueAt(modelRow, 2).toString();
+
+        // =================================
+        // KONFIRMASI PENGHAPUSAN
+        // =================================
+
+        int konfirmasi = JOptionPane.showConfirmDialog(
+            view,
+            "Apakah kamu yakin ingin menghapus data pasien ini?\n\n"
+                + "ID Pasien: " + idPasien
+                + "\nNama Pasien: " + namaPasien
+                + "\n\nData yang dihapus tidak dapat dikembalikan.",
+            "Konfirmasi Hapus Pasien",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE
+        );
+
+        if (konfirmasi != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        // =================================
+        // MENJALANKAN PROSES HAPUS
+        // =================================
+
+        prosesHapusPasien(idPasien, namaPasien);
+    }
+
+    // =================================
+    // MENGIRIM PERMINTAAN HAPUS KE API
+    // =================================
+
+    private void prosesHapusPasien(
+        int idPasien,
+        String namaPasien
+    ) {
+
+        // Nonaktifkan tombol selama proses berlangsung
+
+        view.getBtnHapus().setEnabled(false);
+        view.getBtnUbah().setEnabled(false);
+        view.getBtnTambah().setEnabled(false);
         view.getBtnCari().setEnabled(false);
         view.getBtnRefresh().setEnabled(false);
 
@@ -47,9 +135,10 @@ public class PasienController {
             new SwingWorker<JsonObject, Void>() {
 
             @Override
-            protected JsonObject doInBackground() {
+            protected JsonObject doInBackground()
+                throws Exception {
 
-                return api.getPasien(1, LIMIT, keyword);
+                return api.hapusPasien(idPasien);
             }
 
             @Override
@@ -57,41 +146,27 @@ public class PasienController {
 
                 try {
 
-                    JsonObject hasil = get();
+                    // Ambil response API
 
-                    JsonArray data =
-                        hasil.getAsJsonArray("data");
+                    JsonObject response = get();
 
-                    view.kosongkanTabel();
+                    // =================================
+                    // BERHASIL MENGHAPUS
+                    // =================================
 
-                    for (JsonElement element : data) {
+                    JOptionPane.showMessageDialog(
+                        view,
+                        "Data pasien berhasil dihapus!\n\n"
+                            + "ID Pasien: " + idPasien
+                            + "\nNama Pasien: " + namaPasien,
+                        "Berhasil",
+                        JOptionPane.INFORMATION_MESSAGE
+                    );
 
-                        JsonObject pasien =
-                            element.getAsJsonObject();
+                    // Muat ulang tabel setelah penghapusan
 
-                        Object[] baris = {
-
-                            ambilNilai(pasien, "id_pasien"),
-
-                            ambilNilai(pasien, "no_rekam_medis"),
-
-                            ambilNilai(pasien, "nama_pasien"),
-
-                            ambilNilai(pasien, "tanggal_lahir"),
-
-                            ambilNilai(pasien, "jenis_kelamin"),
-
-                            ambilNilai(pasien, "no_telepon"),
-
-                            ambilNilai(pasien, "alamat")
-                        };
-
-                        view.tambahBaris(baris);
-                    }
-
-                    System.out.println(
-                        "Data pasien berhasil ditampilkan: "
-                        + data.size()
+                    view.muatDataPasien(
+                        view.getKeyword()
                     );
 
                 } catch (InterruptedException e) {
@@ -100,21 +175,28 @@ public class PasienController {
 
                     JOptionPane.showMessageDialog(
                         view,
-                        "Proses pengambilan data terhenti."
+                        "Proses penghapusan data terhenti.",
+                        "Kesalahan",
+                        JOptionPane.ERROR_MESSAGE
                     );
 
                 } catch (ExecutionException e) {
 
                     JOptionPane.showMessageDialog(
                         view,
-                        "Gagal mengambil data pasien:\n"
-                        + e.getCause().getMessage(),
+                        "Gagal menghapus data pasien:\n"
+                            + pesanError(e),
                         "Kesalahan API",
                         JOptionPane.ERROR_MESSAGE
                     );
 
                 } finally {
 
+                    // Aktifkan kembali tombol
+
+                    view.getBtnHapus().setEnabled(true);
+                    view.getBtnUbah().setEnabled(true);
+                    view.getBtnTambah().setEnabled(true);
                     view.getBtnCari().setEnabled(true);
                     view.getBtnRefresh().setEnabled(true);
                 }
@@ -124,18 +206,20 @@ public class PasienController {
         worker.execute();
     }
 
-    // Mengambil nilai JSON dengan aman
-    private String ambilNilai(
-        JsonObject objek,
-        String namaKolom
-    ) {
+    // =================================
+    // MENGAMBIL PESAN ERROR
+    // =================================
 
-        if (objek.has(namaKolom)
-            && !objek.get(namaKolom).isJsonNull()) {
+    private String pesanError(Exception e) {
 
-            return objek.get(namaKolom).getAsString();
+        Throwable penyebab = e;
+
+        while (penyebab.getCause() != null) {
+            penyebab = penyebab.getCause();
         }
 
-        return "";
+        return penyebab.getMessage() != null
+            ? penyebab.getMessage()
+            : e.getMessage();
     }
 }

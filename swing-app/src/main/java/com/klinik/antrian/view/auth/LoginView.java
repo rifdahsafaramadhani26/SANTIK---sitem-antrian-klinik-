@@ -3,7 +3,9 @@ package com.klinik.antrian.view.auth;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
+
 import java.awt.*;
+import java.util.function.Consumer;
 
 import com.klinik.antrian.controller.AuthController;
 import com.google.gson.JsonObject;
@@ -16,13 +18,15 @@ public class LoginView extends JPanel {
     private JLabel lblPesan;
 
     private final AuthController authController;
-    private final Runnable onLoginSuccess;
+
+    // CALLBACK MENGIRIM DATA PENGGUNA KE MAIN.JAVA
+    private final Consumer<JsonObject> onLoginSuccess;
 
     // =================================
     // CONSTRUCTOR
     // =================================
 
-    public LoginView(Runnable onLoginSuccess) {
+    public LoginView(Consumer<JsonObject> onLoginSuccess) {
 
         this.authController = new AuthController();
         this.onLoginSuccess = onLoginSuccess;
@@ -67,7 +71,6 @@ public class LoginView extends JPanel {
         );
 
         gbc.gridy = 0;
-
         panel.add(title, gbc);
 
         JLabel subtitle = new JLabel(
@@ -97,7 +100,6 @@ public class LoginView extends JPanel {
         );
 
         gbc.gridy = 2;
-
         panel.add(lblUsername, gbc);
 
         txtUsername = new JTextField();
@@ -111,7 +113,6 @@ public class LoginView extends JPanel {
         );
 
         gbc.gridy = 3;
-
         panel.add(txtUsername, gbc);
 
         // =================================
@@ -125,7 +126,6 @@ public class LoginView extends JPanel {
         );
 
         gbc.gridy = 4;
-
         panel.add(lblPassword, gbc);
 
         txtPassword = new JPasswordField();
@@ -139,7 +139,6 @@ public class LoginView extends JPanel {
         );
 
         gbc.gridy = 5;
-
         panel.add(txtPassword, gbc);
 
         // =================================
@@ -197,7 +196,9 @@ public class LoginView extends JPanel {
         // EVENT TOMBOL
         // =================================
 
-        btnLogin.addActionListener(e -> prosesLogin());
+        btnLogin.addActionListener(
+            e -> prosesLogin()
+        );
 
         txtPassword.addActionListener(
             e -> prosesLogin()
@@ -222,7 +223,9 @@ public class LoginView extends JPanel {
             txtPassword.getPassword()
         );
 
-        // Validasi input
+        // =================================
+        // VALIDASI INPUT
+        // =================================
 
         if (username.isEmpty() || password.isEmpty()) {
 
@@ -235,7 +238,9 @@ public class LoginView extends JPanel {
             return;
         }
 
-        // Nonaktifkan tombol selama proses login
+        // =================================
+        // NONAKTIFKAN TOMBOL
+        // =================================
 
         btnLogin.setEnabled(false);
 
@@ -271,13 +276,76 @@ public class LoginView extends JPanel {
                     JsonObject response = get();
 
                     // =================================
+                    // PERIKSA RESPONSE SERVER
+                    // =================================
+
+                    if (response == null
+                        || !response.has("success")
+                        || response.get("success").isJsonNull()) {
+
+                        lblPesan.setForeground(Color.RED);
+
+                        lblPesan.setText(
+                            "Response server tidak valid."
+                        );
+
+                        return;
+                    }
+
+                    // =================================
                     // LOGIN BERHASIL
                     // =================================
 
-                    if (response != null
-                        && response.has("success")
-                        && !response.get("success").isJsonNull()
-                        && response.get("success").getAsBoolean()) {
+                    if (response.get("success").getAsBoolean()) {
+
+                        // AMBIL DATA PENGGUNA
+                        // DARI RESPONSE PHP
+
+                        if (!response.has("data")
+                            || response.get("data").isJsonNull()
+                            || !response.get("data").isJsonObject()) {
+
+                            lblPesan.setForeground(Color.RED);
+
+                            lblPesan.setText(
+                                "Data pengguna tidak ditemukan."
+                            );
+
+                            return;
+                        }
+
+                        JsonObject user =
+                            response.getAsJsonObject("data");
+
+                        // PERIKSA INFORMASI ROLE
+
+                        if (!user.has("nama_role")
+                            || user.get("nama_role").isJsonNull()
+                            || user.get("nama_role").getAsString().trim().isEmpty()) {
+
+                            lblPesan.setForeground(Color.RED);
+
+                            lblPesan.setText(
+                                "Informasi role pengguna tidak ditemukan."
+                            );
+
+                            return;
+                        }
+
+                        // PERIKSA CALLBACK
+
+                        if (onLoginSuccess == null) {
+
+                            lblPesan.setForeground(Color.RED);
+
+                            lblPesan.setText(
+                                "Callback login tidak tersedia."
+                            );
+
+                            return;
+                        }
+
+                        // TAMPILKAN PESAN BERHASIL
 
                         JOptionPane.showMessageDialog(
                             LoginView.this,
@@ -286,13 +354,9 @@ public class LoginView extends JPanel {
                             JOptionPane.INFORMATION_MESSAGE
                         );
 
-                        // Masuk ke dashboard
+                        // KIRIM DATA PENGGUNA KE MAIN.JAVA
 
-                        if (onLoginSuccess != null) {
-
-                            onLoginSuccess.run();
-
-                        }
+                        onLoginSuccess.accept(user);
 
                     } else {
 
@@ -302,8 +366,7 @@ public class LoginView extends JPanel {
 
                         String pesan = "Login gagal.";
 
-                        if (response != null
-                            && response.has("message")
+                        if (response.has("message")
                             && !response.get("message").isJsonNull()) {
 
                             pesan = response.get("message")
@@ -316,24 +379,32 @@ public class LoginView extends JPanel {
 
                         txtPassword.setText("");
 
+                        txtPassword.requestFocusInWindow();
                     }
 
                 } catch (Exception e) {
 
                     lblPesan.setForeground(Color.RED);
 
+                    String pesan = e.getMessage();
+
+                    if (pesan == null || pesan.isEmpty()) {
+                        pesan = "Terjadi kesalahan saat login.";
+                    }
+
                     lblPesan.setText(
-                        "Terjadi kesalahan: " + e.getMessage()
+                        "Terjadi kesalahan: " + pesan
                     );
 
                 } finally {
 
-                    // Aktifkan kembali tombol
+                    // =================================
+                    // AKTIFKAN KEMBALI TOMBOL
+                    // =================================
 
                     btnLogin.setEnabled(true);
 
                     btnLogin.setText("MASUK");
-
                 }
             }
 
@@ -347,7 +418,6 @@ public class LoginView extends JPanel {
     public String getUsername() {
 
         return txtUsername.getText().trim();
-
     }
 
     // =================================
@@ -355,9 +425,11 @@ public class LoginView extends JPanel {
     // =================================
 
     public void resetPassword() {
-    txtPassword.setText("");
-    lblPesan.setText(" ");
-    txtUsername.requestFocusInWindow();
-}
 
+        txtPassword.setText("");
+
+        lblPesan.setText(" ");
+
+        txtUsername.requestFocusInWindow();
+    }
 }

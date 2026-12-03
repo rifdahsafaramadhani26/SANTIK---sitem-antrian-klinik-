@@ -5,10 +5,13 @@ import javax.swing.*;
 import java.awt.*;
 
 import com.klinik.antrian.view.auth.LoginView;
+import com.klinik.antrian.view.auth.PenggunaView;
+import com.klinik.antrian.view.auth.HakAksesView;
 import com.klinik.antrian.view.pasien.PasienView;
 
 import com.klinik.antrian.controller.AuthController;
 import com.klinik.antrian.controller.PasienController;
+import com.klinik.antrian.controller.PenggunaController;
 
 import com.google.gson.JsonObject;
 
@@ -16,41 +19,45 @@ public class Main {
 
     private static CardLayout cardLayout;
     private static JPanel content;
-
     private static JFrame frame;
 
-    private static AuthController authController;
+    private static CardLayout layoutKonten;
+    private static JPanel panelKonten;
 
+    private static AuthController authController;
     private static LoginView loginView;
+    private static PenggunaView penggunaView;
+    private static HakAksesView hakAksesView;
+
+    private static JsonObject penggunaLogin;
+
+    private static JPanel menu;
+
+    private static JButton btnDashboard;
+    private static JButton btnPasien;
+    private static JButton btnAntrian;
+    private static JButton btnPengguna;
+    private static JButton btnHakAkses;
+    private static JButton btnKeluar;
+
+    // =========================================
+    // MAIN
+    // =========================================
 
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
 
-            // =================================
-            // FRAME UTAMA
-            // =================================
-
             frame = new JFrame("Sistem Antrian Klinik");
 
             frame.setSize(1200, 750);
-
-            frame.setDefaultCloseOperation(
-                JFrame.EXIT_ON_CLOSE
-            );
-
+            frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setLocationRelativeTo(null);
-
             frame.setLayout(new BorderLayout());
 
             authController = new AuthController();
 
-            // =================================
-            // CARD LAYOUT UTAMA
-            // =================================
-
             cardLayout = new CardLayout();
-
             content = new JPanel(cardLayout);
 
             content.setBackground(
@@ -61,14 +68,29 @@ public class Main {
             // HALAMAN LOGIN
             // =================================
 
-            loginView = new LoginView(() -> {
+            loginView = new LoginView(user -> {
 
-                // Login berhasil
+                if (user == null) {
+                    JOptionPane.showMessageDialog(
+                        frame,
+                        "Data pengguna tidak valid.",
+                        "Login Gagal",
+                        JOptionPane.ERROR_MESSAGE
+                    );
+                    return;
+                }
 
-                cardLayout.show(
-                    content,
-                    "APP"
-                );
+                penggunaLogin = user;
+
+                // Terapkan menu berdasarkan role
+                terapkanHakAkses();
+
+                // PENTING:
+                // Setiap login selalu kembali ke Dashboard
+                tampilkanDashboard();
+
+                // Tampilkan aplikasi
+                cardLayout.show(content, "APP");
 
                 frame.setTitle(
                     "Sistem Antrian Klinik - Dashboard"
@@ -78,41 +100,102 @@ public class Main {
                 frame.repaint();
             });
 
-            content.add(
-                loginView,
-                "LOGIN"
-            );
+            content.add(loginView, "LOGIN");
 
             // =================================
-            // HALAMAN UTAMA APLIKASI
+            // HALAMAN UTAMA
             // =================================
 
             JPanel appPanel = buatHalamanUtama();
 
-            content.add(
-                appPanel,
-                "APP"
-            );
+            content.add(appPanel, "APP");
 
             // =================================
-            // TAMPILKAN FRAME
+            // FRAME
             // =================================
 
-            frame.add(
-                content,
-                BorderLayout.CENTER
-            );
+            frame.add(content, BorderLayout.CENTER);
 
-            // Halaman awal selalu LOGIN
-
-            cardLayout.show(
-                content,
-                "LOGIN"
-            );
+            cardLayout.show(content, "LOGIN");
 
             frame.setVisible(true);
-
         });
+    }
+
+    // =========================================
+    // MENDAPATKAN ROLE PENGGUNA
+    // =========================================
+
+    private static String getRole() {
+
+        if (penggunaLogin == null) {
+            return "";
+        }
+
+        if (!penggunaLogin.has("nama_role")
+            || penggunaLogin.get("nama_role").isJsonNull()) {
+            return "";
+        }
+
+        return penggunaLogin
+            .get("nama_role")
+            .getAsString()
+            .trim()
+            .toUpperCase();
+    }
+
+    // =========================================
+    // CEK ADMIN
+    // =========================================
+
+    private static boolean isAdmin() {
+        return "ADMIN".equals(getRole());
+    }
+
+    // =========================================
+    // TERAPKAN HAK AKSES MENU
+    // =========================================
+
+    private static void terapkanHakAkses() {
+
+        if (menu == null) {
+            return;
+        }
+
+        // Hapus dahulu menu khusus admin
+        menu.remove(btnPengguna);
+        menu.remove(btnHakAkses);
+
+        // ADMIN mendapatkan kedua menu
+        if (isAdmin()) {
+
+            menu.add(btnPengguna);
+            menu.add(btnHakAkses);
+        }
+
+        // Role selain ADMIN tidak mendapatkan
+        // menu Manajemen Akun dan Kelola Hak Akses
+
+        menu.revalidate();
+        menu.repaint();
+    }
+
+    // =========================================
+    // TAMPILKAN DASHBOARD
+    // =========================================
+
+    private static void tampilkanDashboard() {
+
+        if (layoutKonten != null && panelKonten != null) {
+
+            layoutKonten.show(
+                panelKonten,
+                "DASHBOARD"
+            );
+
+            panelKonten.revalidate();
+            panelKonten.repaint();
+        }
     }
 
     // =========================================
@@ -129,7 +212,9 @@ public class Main {
         // HEADER
         // =================================
 
-        JPanel header = new JPanel();
+        JPanel header = new JPanel(
+            new GridLayout(2, 1)
+        );
 
         header.setBackground(
             new Color(30, 136, 120)
@@ -137,10 +222,6 @@ public class Main {
 
         header.setPreferredSize(
             new Dimension(1200, 100)
-        );
-
-        header.setLayout(
-            new GridLayout(2, 1)
         );
 
         JLabel title = new JLabel(
@@ -172,11 +253,11 @@ public class Main {
         // MENU SAMPING
         // =================================
 
-        JPanel menu = new JPanel();
-
-        menu.setLayout(
-            new GridLayout(4, 1, 10, 10)
+        menu = new JPanel(
+            new GridLayout(0, 1, 10, 10)
         );
+
+        menu.setBackground(Color.WHITE);
 
         menu.setBorder(
             BorderFactory.createEmptyBorder(
@@ -188,32 +269,30 @@ public class Main {
             new Dimension(220, 0)
         );
 
-        JButton btnDashboard =
-            new JButton("Dashboard");
+        btnDashboard = new JButton("Dashboard");
+        btnPasien = new JButton("Data Pasien");
+        btnAntrian = new JButton("Antrian");
+        btnPengguna = new JButton("Manajemen Akun");
+        btnHakAkses = new JButton("Kelola Hak Akses");
+        btnKeluar = new JButton("Keluar");
 
-        JButton btnPasien =
-            new JButton("Data Pasien");
-
-        JButton btnAntrian =
-            new JButton("Antrian");
-
-        JButton btnKeluar =
-            new JButton("Keluar");
-
+        // Menu umum
         menu.add(btnDashboard);
         menu.add(btnPasien);
         menu.add(btnAntrian);
+
+        // Menu khusus admin ditambahkan
+        // melalui terapkanHakAkses()
+
         menu.add(btnKeluar);
 
         // =================================
         // KONTEN UTAMA
         // =================================
 
-        CardLayout layoutKonten = new CardLayout();
+        layoutKonten = new CardLayout();
 
-        JPanel panelKonten = new JPanel(
-            layoutKonten
-        );
+        panelKonten = new JPanel(layoutKonten);
 
         panelKonten.setBackground(
             new Color(245, 248, 250)
@@ -247,7 +326,6 @@ public class Main {
 
         // =================================
         // DATA PASIEN
-        // MODUL 2 - TETAP DIPERTAHANKAN
         // =================================
 
         PasienView pasienView = new PasienView();
@@ -280,7 +358,24 @@ public class Main {
         );
 
         // =================================
-        // MASUKKAN HALAMAN
+        // MANAJEMEN AKUN
+        // =================================
+
+        PenggunaController penggunaController =
+            new PenggunaController();
+
+        penggunaView = new PenggunaView(
+            penggunaController
+        );
+
+        // =================================
+        // KELOLA HAK AKSES
+        // =================================
+
+        hakAksesView = new HakAksesView();
+
+        // =================================
+        // DAFTARKAN HALAMAN
         // =================================
 
         panelKonten.add(
@@ -298,16 +393,23 @@ public class Main {
             "ANTRIAN"
         );
 
+        panelKonten.add(
+            penggunaView,
+            "PENGGUNA"
+        );
+
+        panelKonten.add(
+            hakAksesView,
+            "HAK_AKSES"
+        );
+
         // =================================
         // EVENT DASHBOARD
         // =================================
 
         btnDashboard.addActionListener(e -> {
 
-            layoutKonten.show(
-                panelKonten,
-                "DASHBOARD"
-            );
+            tampilkanDashboard();
 
         });
 
@@ -338,6 +440,58 @@ public class Main {
         });
 
         // =================================
+        // EVENT MANAJEMEN AKUN
+        // =================================
+
+        btnPengguna.addActionListener(e -> {
+
+            if (!isAdmin()) {
+
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Anda tidak memiliki hak akses.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            penggunaView.muatData();
+
+            layoutKonten.show(
+                panelKonten,
+                "PENGGUNA"
+            );
+
+        });
+
+        // =================================
+        // EVENT KELOLA HAK AKSES
+        // =================================
+
+        btnHakAkses.addActionListener(e -> {
+
+            if (!isAdmin()) {
+
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Anda tidak memiliki hak akses.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            layoutKonten.show(
+                panelKonten,
+                "HAK_AKSES"
+            );
+
+        });
+
+        // =================================
         // EVENT LOGOUT
         // =================================
 
@@ -350,84 +504,96 @@ public class Main {
                 JOptionPane.YES_NO_OPTION
             );
 
-            if (pilihan == JOptionPane.YES_OPTION) {
+            if (pilihan != JOptionPane.YES_OPTION) {
+                return;
+            }
 
-                btnKeluar.setEnabled(false);
+            btnKeluar.setEnabled(false);
 
-                new SwingWorker<JsonObject, Void>() {
+            new SwingWorker<JsonObject, Void>() {
 
-                    @Override
-                    protected JsonObject doInBackground()
-                            throws Exception {
+                @Override
+                protected JsonObject doInBackground()
+                    throws Exception {
 
-                        return authController.logout();
-                    }
+                    return authController.logout();
+                }
 
-                    @Override
-                    protected void done() {
+                @Override
+                protected void done() {
 
-                        try {
+                    try {
 
-                            JsonObject response = get();
+                        JsonObject response = get();
+
+                        if (response != null
+                            && response.has("success")
+                            && !response.get("success").isJsonNull()
+                            && response.get("success").getAsBoolean()) {
+
+                            // Hapus data pengguna
+                            penggunaLogin = null;
+
+                            // Sembunyikan menu khusus admin
+                            terapkanHakAkses();
+
+                            // Reset halaman ke Dashboard
+                            tampilkanDashboard();
+
+                            // Reset password
+                            loginView.resetPassword();
+
+                            // Kembali ke Login
+                            cardLayout.show(
+                                content,
+                                "LOGIN"
+                            );
+
+                            frame.setTitle(
+                                "Sistem Antrian Klinik - Login"
+                            );
+
+                            frame.revalidate();
+                            frame.repaint();
+
+                        } else {
+
+                            String pesan = "Logout gagal.";
 
                             if (response != null
-                                && response.has("success")
-                                && response.get("success").getAsBoolean()) {
+                                && response.has("message")
+                                && !response.get("message").isJsonNull()) {
 
-                                // Bersihkan data password
-
-                                loginView.resetPassword();
-
-                                // Kembali ke halaman login
-
-                                cardLayout.show(
-                                    content,
-                                    "LOGIN"
-                                );
-
-                                frame.setTitle(
-                                    "Sistem Antrian Klinik - Login"
-                                );
-
-                            } else {
-
-                                String pesan = "Logout gagal.";
-
-                                if (response != null
-                                    && response.has("message")) {
-
-                                    pesan = response.get(
-                                        "message"
-                                    ).getAsString();
-                                }
-
-                                JOptionPane.showMessageDialog(
-                                    frame,
-                                    pesan,
-                                    "Kesalahan",
-                                    JOptionPane.ERROR_MESSAGE
-                                );
+                                pesan = response.get(
+                                    "message"
+                                ).getAsString();
                             }
-
-                        } catch (Exception ex) {
 
                             JOptionPane.showMessageDialog(
                                 frame,
-                                "Gagal melakukan logout: "
-                                    + ex.getMessage(),
+                                pesan,
                                 "Kesalahan",
                                 JOptionPane.ERROR_MESSAGE
                             );
-
-                        } finally {
-
-                            btnKeluar.setEnabled(true);
-
                         }
-                    }
 
-                }.execute();
-            }
+                    } catch (Exception ex) {
+
+                        JOptionPane.showMessageDialog(
+                            frame,
+                            "Gagal melakukan logout:\n"
+                                + ex.getMessage(),
+                            "Kesalahan",
+                            JOptionPane.ERROR_MESSAGE
+                        );
+
+                    } finally {
+
+                        btnKeluar.setEnabled(true);
+                    }
+                }
+
+            }.execute();
         });
 
         // =================================
@@ -449,12 +615,8 @@ public class Main {
             BorderLayout.CENTER
         );
 
-        // Halaman awal setelah login
-
-        layoutKonten.show(
-            panelKonten,
-            "DASHBOARD"
-        );
+        // Halaman awal aplikasi
+        tampilkanDashboard();
 
         return halaman;
     }

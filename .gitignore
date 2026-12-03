@@ -1,0 +1,24 @@
+
+# IDE
+.vscode/
+.idea/
+
+# File sementara
+*.log
+*.tmp
+
+# Node.js
+node_modules/
+
+# Android
+.gradle/
+local.properties
+**/build/
+
+# Java
+*.class
+
+# Environment dan rahasia
+.env
+.env.*
+!.env.example

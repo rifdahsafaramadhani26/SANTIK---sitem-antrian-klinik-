@@ -3,6 +3,11 @@ package com.klinik.antrian.view.jadwal_praktik;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import com.google.gson.*;
 import com.klinik.antrian.api.JadwalPraktikApi;
@@ -15,6 +20,15 @@ public class JadwalPraktikView extends JPanel {
     private DefaultTableModel model;
 
     private JTextField txtCari;
+
+    private JComboBox<String> cbFilterPoli;
+private JComboBox<String> cbFilterHari;
+
+private List<JsonObject> semuaJadwal = new ArrayList<>();
+private List<JsonObject> jadwalTampil = new ArrayList<>();
+
+private boolean sedangMuatFilter = false;
+    private boolean bolehKelola = true;
 
     private JButton btnCari;
     private JButton btnTambah;
@@ -53,12 +67,36 @@ public class JadwalPraktikView extends JPanel {
             new FlowLayout(FlowLayout.LEFT)
         );
 
-        txtCari = new JTextField(25);
-        btnCari = new JButton("Cari");
+        txtCari = new JTextField(20);
+btnCari = new JButton("Cari");
 
-        panelAtas.add(new JLabel("Cari Dokter / Poli / Hari:"));
-        panelAtas.add(txtCari);
-        panelAtas.add(btnCari);
+cbFilterPoli = new JComboBox<>();
+cbFilterHari = new JComboBox<>();
+
+cbFilterPoli.addItem("Semua Poli");
+cbFilterHari.addItem("Semua Hari");
+
+cbFilterPoli.addActionListener(e -> {
+    if (!sedangMuatFilter) {
+        terapkanFilter();
+    }
+});
+
+cbFilterHari.addActionListener(e -> {
+    if (!sedangMuatFilter) {
+        terapkanFilter();
+    }
+});
+
+        panelAtas.add(new JLabel("Cari Dokter:"));
+panelAtas.add(txtCari);
+panelAtas.add(btnCari);
+
+panelAtas.add(new JLabel("Poli:"));
+panelAtas.add(cbFilterPoli);
+
+panelAtas.add(new JLabel("Hari:"));
+panelAtas.add(cbFilterHari);
 
         // TABEL
         String[] kolom = {
@@ -140,97 +178,171 @@ public class JadwalPraktikView extends JPanel {
 
         keywordAktif = keyword == null ? "" : keyword.trim();
         halamanSekarang = 1;
-
-        muatHalaman();
-    }
-
-    private void muatHalaman() {
-
-        final int halaman = halamanSekarang;
-        final String keyword = keywordAktif;
-
         setTombolAktif(false);
 
-        new SwingWorker<JsonObject, Void>() {
+        new SwingWorker<List<JsonObject>, Void>() {
 
             @Override
-            protected JsonObject doInBackground() {
-                return api.getJadwal(
-                    halaman,
-                    jumlahPerHalaman,
-                    keyword
-                );
+            protected List<JsonObject> doInBackground() {
+                List<JsonObject> hasil = new ArrayList<>();
+                int halaman = 1;
+
+                while (true) {
+                    JsonObject response = api.getJadwal(
+                        halaman, jumlahPerHalaman, ""
+                    );
+
+                    if (!response.has("data") ||
+                        !response.get("data").isJsonObject()) {
+                        break;
+                    }
+
+                    JsonObject isiData = response.getAsJsonObject("data");
+                    if (!isiData.has("data") ||
+                        !isiData.get("data").isJsonArray()) {
+                        break;
+                    }
+
+                    JsonArray data = isiData.getAsJsonArray("data");
+
+                    for (JsonElement item : data) {
+                        if (item != null && item.isJsonObject()) {
+                            hasil.add(item.getAsJsonObject());
+                        }
+                    }
+
+                    if (data.size() < jumlahPerHalaman) {
+                        break;
+                    }
+                    halaman++;
+                }
+
+                return hasil;
             }
 
             @Override
             protected void done() {
-
                 try {
-
-                    JsonObject response = get();
-
-                    System.out.println("RESPONSE JADWAL:");
-System.out.println(response);
-
-                    JsonObject isiData = response.has("data")
-                        && response.get("data").isJsonObject()
-                        ? response.getAsJsonObject("data")
-                        : new JsonObject();
-
-                    JsonArray data = isiData.has("data")
-                        && isiData.get("data").isJsonArray()
-                        ? isiData.getAsJsonArray("data")
-                        : new JsonArray();
-
-                    if (data.size() == 0 && halaman > 1) {
-                        halamanSekarang--;
-                        muatHalaman();
-                        return;
-                    }
-
-                    model.setRowCount(0);
-
-                    for (JsonElement item : data) {
-
-                        if (!item.isJsonObject()) continue;
-
-                        JsonObject jadwal = item.getAsJsonObject();
-
-                        model.addRow(new Object[] {
-                            nilai(jadwal, "id_jadwal"),
-                            nilai(jadwal, "nama_dokter"),
-                            nilai(jadwal, "nama_poli"),
-                            nilai(jadwal, "hari"),
-                            nilai(jadwal, "jam_mulai"),
-                            nilai(jadwal, "jam_selesai"),
-                            nilai(jadwal, "kuota_antrian"),
-                            "1".equals(nilai(jadwal, "aktif"))
-                                ? "Aktif" : "Nonaktif"
-                        });
-                    }
-
-                    lblHalaman.setText(
-                        "Halaman " + halamanSekarang
-                    );
-
-                    btnSebelumnya.setEnabled(
-                        halamanSekarang > 1
-                    );
-
-                    btnBerikutnya.setEnabled(
-                        data.size() == jumlahPerHalaman
-                    );
-
+                    semuaJadwal = get();
+                    isiPilihanFilter();
+                    terapkanFilter();
                 } catch (Exception e) {
-
                     tampilkanError("Gagal memuat jadwal", e);
-
                 } finally {
                     setTombolAktif(true);
                 }
             }
-
         }.execute();
+    }
+
+    // Isi pilihan filter poli dan hari berdasarkan data dari API
+    private void isiPilihanFilter() {
+        sedangMuatFilter = true;
+        try {
+            String poliTerpilih = (String) cbFilterPoli.getSelectedItem();
+            String hariTerpilih = (String) cbFilterHari.getSelectedItem();
+
+            cbFilterPoli.removeAllItems();
+            cbFilterHari.removeAllItems();
+
+            cbFilterPoli.addItem("Semua Poli");
+            cbFilterHari.addItem("Semua Hari");
+
+            Set<String> daftarPoli = new LinkedHashSet<>();
+            Set<String> daftarHari = new LinkedHashSet<>();
+
+            for (JsonObject jadwal : semuaJadwal) {
+                String poli = nilai(jadwal, "nama_poli").trim();
+                String hari = nilai(jadwal, "hari").trim();
+
+                if (!poli.isEmpty()) daftarPoli.add(poli);
+                if (!hari.isEmpty()) daftarHari.add(hari);
+            }
+
+            for (String poli : daftarPoli) cbFilterPoli.addItem(poli);
+            for (String hari : daftarHari) cbFilterHari.addItem(hari);
+
+            if (poliTerpilih != null) cbFilterPoli.setSelectedItem(poliTerpilih);
+            if (hariTerpilih != null) cbFilterHari.setSelectedItem(hariTerpilih);
+        } finally {
+            sedangMuatFilter = false;
+        }
+    }
+
+    // Terapkan pencarian dokter serta filter poli dan hari
+    private void terapkanFilter() {
+        String kata = keywordAktif.toLowerCase(Locale.ROOT);
+        String poliDipilih = (String) cbFilterPoli.getSelectedItem();
+        String hariDipilih = (String) cbFilterHari.getSelectedItem();
+
+        jadwalTampil = new ArrayList<>();
+
+        for (JsonObject jadwal : semuaJadwal) {
+            String dokter = nilai(jadwal, "nama_dokter").toLowerCase(Locale.ROOT);
+            String poli = nilai(jadwal, "nama_poli");
+            String hari = nilai(jadwal, "hari");
+
+            boolean cocokKata = kata.isEmpty()
+                || dokter.contains(kata)
+                || poli.toLowerCase(Locale.ROOT).contains(kata)
+                || hari.toLowerCase(Locale.ROOT).contains(kata);
+
+            boolean cocokPoli = poliDipilih == null
+                || "Semua Poli".equals(poliDipilih)
+                || poliDipilih.equals(poli);
+
+            boolean cocokHari = hariDipilih == null
+                || "Semua Hari".equals(hariDipilih)
+                || hariDipilih.equals(hari);
+
+            if (cocokKata && cocokPoli && cocokHari) {
+                jadwalTampil.add(jadwal);
+            }
+        }
+
+        halamanSekarang = 1;
+        muatHalaman();
+    }
+
+    // Tampilkan data sesuai halaman aktif
+    private void muatHalaman() {
+        model.setRowCount(0);
+
+        int total = jadwalTampil.size();
+        int totalHalaman = Math.max(
+            1, (int) Math.ceil(total / (double) jumlahPerHalaman)
+        );
+
+        if (halamanSekarang > totalHalaman) {
+            halamanSekarang = totalHalaman;
+        }
+        if (halamanSekarang < 1) {
+            halamanSekarang = 1;
+        }
+
+        int mulai = (halamanSekarang - 1) * jumlahPerHalaman;
+        int selesai = Math.min(mulai + jumlahPerHalaman, total);
+
+        for (int i = mulai; i < selesai; i++) {
+            JsonObject jadwal = jadwalTampil.get(i);
+            model.addRow(new Object[] {
+                nilai(jadwal, "id_jadwal"),
+                nilai(jadwal, "nama_dokter"),
+                nilai(jadwal, "nama_poli"),
+                nilai(jadwal, "hari"),
+                nilai(jadwal, "jam_mulai"),
+                nilai(jadwal, "jam_selesai"),
+                nilai(jadwal, "kuota_antrian"),
+                "1".equals(nilai(jadwal, "aktif")) ? "Aktif" : "Nonaktif"
+            });
+        }
+
+        lblHalaman.setText(
+            "Halaman " + halamanSekarang + " dari " + totalHalaman
+        );
+
+        btnSebelumnya.setEnabled(halamanSekarang > 1);
+        btnBerikutnya.setEnabled(halamanSekarang < totalHalaman);
     }
 
     // =================================
@@ -334,28 +446,11 @@ System.out.println(response);
                 int idDokter = -1;
                 int idPoli = -1;
 
-                // Cari data ID melalui API
-                JsonObject response = api.getJadwal(
-                    1, 10000, ""
-                );
-
-                JsonObject isi = response.getAsJsonObject("data");
-                JsonArray data = isi.getAsJsonArray("data");
-
-                for (JsonElement item : data) {
-
-                    JsonObject j = item.getAsJsonObject();
-
-                    if (nilai(j, "id_jadwal").equals(
-                        String.valueOf(idJadwal))) {
-
-                        idDokter = Integer.parseInt(
-                            nilai(j, "id_dokter")
-                        );
-
-                        idPoli = Integer.parseInt(
-                            nilai(j, "id_poli")
-                        );
+                // Ambil data jadwal dari daftar yang sudah dimuat
+                for (JsonObject j : semuaJadwal) {
+                    if (nilai(j, "id_jadwal").equals(String.valueOf(idJadwal))) {
+                        idDokter = Integer.parseInt(nilai(j, "id_dokter"));
+                        idPoli = Integer.parseInt(nilai(j, "id_poli"));
 
                         cbHari.setSelectedItem(nilai(j, "hari"));
                         txtMulai.setText(nilai(j, "jam_mulai"));
@@ -365,7 +460,6 @@ System.out.println(response);
                         cbAktif.setSelectedIndex(
                             "1".equals(nilai(j, "aktif")) ? 0 : 1
                         );
-
                         break;
                     }
                 }
@@ -672,20 +766,18 @@ System.out.println(response);
     }
 
     private void setTombolAktif(boolean aktif) {
-
         btnCari.setEnabled(aktif);
-        btnTambah.setEnabled(aktif);
+        btnTambah.setEnabled(aktif && bolehKelola);
         btnDetail.setEnabled(aktif);
-        btnUbah.setEnabled(aktif);
-        btnHapus.setEnabled(aktif);
+        btnUbah.setEnabled(aktif && bolehKelola);
+        btnHapus.setEnabled(aktif && bolehKelola);
         btnRefresh.setEnabled(aktif);
-
-        btnSebelumnya.setEnabled(
-            aktif && halamanSekarang > 1
-        );
-
+        btnSebelumnya.setEnabled(aktif && halamanSekarang > 1);
         btnBerikutnya.setEnabled(
-            aktif && model.getRowCount() == jumlahPerHalaman
+            aktif && halamanSekarang <
+                Math.max(1, (int) Math.ceil(
+                    jadwalTampil.size() / (double) jumlahPerHalaman
+                ))
         );
     }
 
@@ -699,6 +791,10 @@ System.out.println(response);
 
     public void aksiRefresh() {
         txtCari.setText("");
+        sedangMuatFilter = true;
+        cbFilterPoli.setSelectedIndex(0);
+        cbFilterHari.setSelectedIndex(0);
+        sedangMuatFilter = false;
         muatDataJadwal("");
     }
 
@@ -740,8 +836,15 @@ System.out.println(response);
     }
 
     public void aksiBerikutnya() {
-        halamanSekarang++;
-        muatHalaman();
+        int totalHalaman = Math.max(
+            1, (int) Math.ceil(
+                jadwalTampil.size() / (double) jumlahPerHalaman
+            )
+        );
+        if (halamanSekarang < totalHalaman) {
+            halamanSekarang++;
+            muatHalaman();
+        }
     }
 
     // =================================
@@ -786,13 +889,15 @@ System.out.println(response);
 
     // =================================
     // HAK AKSES
+    // Admin boleh mengelola; Petugas/Dokter hanya melihat dan mencari.
     // =================================
 
-    public void aturHakAkses(boolean bolehKelola) {
+    public void aturHakAkses(boolean admin) {
+        bolehKelola = admin;
 
-        btnTambah.setVisible(bolehKelola);
-        btnUbah.setVisible(bolehKelola);
-        btnHapus.setVisible(bolehKelola);
+        btnTambah.setVisible(admin);
+        btnUbah.setVisible(admin);
+        btnHapus.setVisible(admin);
 
         btnDetail.setVisible(true);
         btnCari.setVisible(true);
@@ -800,18 +905,11 @@ System.out.println(response);
         btnSebelumnya.setVisible(true);
         btnBerikutnya.setVisible(true);
 
+        btnTambah.setEnabled(admin);
+        btnUbah.setEnabled(admin);
+        btnHapus.setEnabled(admin);
+
         revalidate();
         repaint();
     }
-
-    // HAK AKSES JADWAL PRAKTIK
-public void aturHakAkses(boolean admin) {
-
-    btnTambah.setEnabled(admin);
-    btnUbah.setEnabled(admin);
-    btnHapus.setEnabled(admin);
-
-    // Detail tetap boleh dilihat semua role
-    btnDetail.setEnabled(true);
-}
 }

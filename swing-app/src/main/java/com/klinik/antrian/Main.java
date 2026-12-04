@@ -1,5 +1,7 @@
 package com.klinik.antrian;
 import com.klinik.antrian.view.dokter.DokterView;
+import com.klinik.antrian.view.poli.PoliView;
+import com.klinik.antrian.controller.PoliController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -30,6 +32,7 @@ public class Main {
     private static PenggunaView penggunaView;
     private static HakAksesView hakAksesView;
     private static DokterView dokterView;
+    private static PoliView poliView;
 
     private static JsonObject penggunaLogin;
     // Label sapaan Dashboard yang diperbarui setiap kali pengguna login.
@@ -41,6 +44,7 @@ public class Main {
     private static JButton btnPasien;
     private static JButton btnAntrian;
     private static JButton btnDokter;
+    private static JButton btnPoli;
     private static JButton btnPengguna;
     private static JButton btnHakAkses;
     private static JButton btnKeluar;
@@ -191,6 +195,7 @@ private static boolean isDokter() {
 
         // Hapus menu khusus terlebih dahulu
         menu.remove(btnDokter);
+        menu.remove(btnPoli);
         menu.remove(btnPengguna);
         menu.remove(btnHakAkses);
 
@@ -202,9 +207,10 @@ private static boolean isDokter() {
         // Hanya Admin boleh mengakses Manajemen Akun
         // dan Kelola Hak Akses
         if (isAdmin()) {
-            menu.add(btnPengguna);
-            menu.add(btnHakAkses);
-        }
+    menu.add(btnPoli, 4);
+    menu.add(btnPengguna, 5);
+    menu.add(btnHakAkses, 6);
+}
 
         // Admin boleh CRUD
         // Petugas dan Dokter hanya boleh melihat
@@ -309,6 +315,7 @@ private static boolean isDokter() {
         btnDashboard = new JButton("Dashboard");
         btnPasien = new JButton("Data Pasien");
         btnDokter = new JButton("Data Dokter");
+        btnPoli = new JButton("Kelola Data Poli");
         btnAntrian = new JButton("Antrian");
         btnPengguna = new JButton("Manajemen Akun");
         btnHakAkses = new JButton("Kelola Hak Akses");
@@ -358,6 +365,15 @@ private static boolean isDokter() {
 // =================================
 
 dokterView = new DokterView();
+
+// =================================
+// HALAMAN KELOLA DATA POLI
+// =================================
+
+poliView = new PoliView();
+
+PoliController poliController =
+    new PoliController(poliView);
 
         // =================================
         // HALAMAN ANTRIAN
@@ -417,6 +433,11 @@ dokterView = new DokterView();
         panelKonten.add(
     dokterView,
     "DOKTER"
+);
+
+panelKonten.add(
+    poliView,
+    "POLI"
 );
 
         panelKonten.add(
@@ -479,6 +500,32 @@ btnDokter.addActionListener(e -> {
     layoutKonten.show(
         panelKonten,
         "DOKTER"
+    );
+});
+
+
+// =================================
+// EVENT KELOLA DATA POLI
+// =================================
+
+btnPoli.addActionListener(e -> {
+
+    if (!isAdmin()) {
+        JOptionPane.showMessageDialog(
+            frame,
+            "Anda tidak memiliki hak akses.",
+            "Akses Ditolak",
+            JOptionPane.WARNING_MESSAGE
+        );
+        return;
+    }
+
+    poliView.aturHakAkses(isAdmin());
+    poliView.muatDataPoli("");
+
+    layoutKonten.show(
+        panelKonten,
+        "POLI"
     );
 });
 

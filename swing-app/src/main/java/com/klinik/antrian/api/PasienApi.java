@@ -1,4 +1,3 @@
-
 package com.klinik.antrian.api;
 
 import java.net.URI;

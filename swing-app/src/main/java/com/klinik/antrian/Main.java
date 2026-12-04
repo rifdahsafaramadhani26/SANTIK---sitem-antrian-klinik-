@@ -2,6 +2,8 @@ package com.klinik.antrian;
 import com.klinik.antrian.view.dokter.DokterView;
 import com.klinik.antrian.view.poli.PoliView;
 import com.klinik.antrian.controller.PoliController;
+import com.klinik.antrian.view.jadwal_praktik.JadwalPraktikView;
+import com.klinik.antrian.controller.JadwalPraktikController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -33,6 +35,8 @@ public class Main {
     private static HakAksesView hakAksesView;
     private static DokterView dokterView;
     private static PoliView poliView;
+    private static JadwalPraktikView jadwalPraktikView;
+private static JButton btnJadwalPraktik;
 
     private static JsonObject penggunaLogin;
     // Label sapaan Dashboard yang diperbarui setiap kali pengguna login.
@@ -189,38 +193,43 @@ private static boolean isDokter() {
 
     private static void terapkanHakAkses() {
 
-        if (menu == null) {
-            return;
-        }
-
-        // Hapus menu khusus terlebih dahulu
-        menu.remove(btnDokter);
-        menu.remove(btnPoli);
-        menu.remove(btnPengguna);
-        menu.remove(btnHakAkses);
-
-        // Admin, Petugas, dan Dokter boleh melihat Data Dokter
-        if (isAdmin() || isPetugas() || isDokter()) {
-            menu.add(btnDokter, 3);
-        }
-
-        // Hanya Admin boleh mengakses Manajemen Akun
-        // dan Kelola Hak Akses
-        if (isAdmin()) {
-    menu.add(btnPoli, 4);
-    menu.add(btnPengguna, 5);
-    menu.add(btnHakAkses, 6);
-}
-
-        // Admin boleh CRUD
-        // Petugas dan Dokter hanya boleh melihat
-        if (dokterView != null) {
-            dokterView.aturHakAkses(isAdmin());
-        }
-
-        menu.revalidate();
-        menu.repaint();
+    if (menu == null) {
+        return;
     }
+
+    // Bersihkan menu khusus
+    menu.remove(btnDokter);
+    menu.remove(btnPoli);
+    menu.remove(btnJadwalPraktik);
+    menu.remove(btnPengguna);
+    menu.remove(btnHakAkses);
+
+    // Admin, Petugas, dan Dokter boleh melihat Data Dokter
+    if (isAdmin() || isPetugas() || isDokter()) {
+        menu.add(btnDokter, 3);
+    }
+
+    // Admin mendapatkan akses pengelolaan Poli
+    if (isAdmin()) {
+        menu.add(btnPoli, 4);
+        menu.add(btnJadwalPraktik, 5);
+        menu.add(btnPengguna, 6);
+        menu.add(btnHakAkses, 7);
+    }
+
+    // Petugas dan Dokter boleh melihat Jadwal Praktik
+    else if (isPetugas() || isDokter()) {
+        menu.add(btnJadwalPraktik, 4);
+    }
+
+    // Hak akses CRUD Data Dokter
+    if (dokterView != null) {
+        dokterView.aturHakAkses(isAdmin());
+    }
+
+    menu.revalidate();
+    menu.repaint();
+}
 
 
     // =========================================
@@ -316,6 +325,7 @@ private static boolean isDokter() {
         btnPasien = new JButton("Data Pasien");
         btnDokter = new JButton("Data Dokter");
         btnPoli = new JButton("Kelola Data Poli");
+        btnJadwalPraktik = new JButton("Jadwal Praktik");
         btnAntrian = new JButton("Antrian");
         btnPengguna = new JButton("Manajemen Akun");
         btnHakAkses = new JButton("Kelola Hak Akses");
@@ -374,6 +384,11 @@ poliView = new PoliView();
 
 PoliController poliController =
     new PoliController(poliView);
+    // HALAMAN JADWAL PRAKTIK
+jadwalPraktikView = new JadwalPraktikView();
+
+JadwalPraktikController jadwalController =
+    new JadwalPraktikController(jadwalPraktikView);
 
         // =================================
         // HALAMAN ANTRIAN
@@ -440,6 +455,10 @@ panelKonten.add(
     "POLI"
 );
 
+panelKonten.add(
+    jadwalPraktikView,
+    "JADWAL_PRAKTIK"
+);
         panelKonten.add(
             antrian,
             "ANTRIAN"
@@ -529,6 +548,29 @@ btnPoli.addActionListener(e -> {
     );
 });
 
+// EVENT JADWAL PRAKTIK
+btnJadwalPraktik.addActionListener(e -> {
+
+    if (!isAdmin() && !isPetugas() && !isDokter()) {
+        JOptionPane.showMessageDialog(
+            frame,
+            "Anda tidak memiliki hak akses.",
+            "Akses Ditolak",
+            JOptionPane.WARNING_MESSAGE
+        );
+        return;
+    }
+
+    jadwalPraktikView.muatDataJadwal("");
+
+    // Atur hak akses berdasarkan role
+    jadwalPraktikView.aturHakAkses(isAdmin());
+
+    layoutKonten.show(
+        panelKonten,
+        "JADWAL_PRAKTIK"
+    );
+});
 
 
         btnPasien.addActionListener(e -> {
@@ -974,7 +1016,8 @@ btnPoli.addActionListener(e -> {
 
         if ("ADMIN".equals(role)) {
             return "Selamat Datang, Admin " + nama;
-        } else if ("PETUGAS".equals(role)) {
+        } else if ("PETUGAS".equals(role)
+        || "PETUGAS KLINIK".equals(role)) {
             return "Selamat Datang, Petugas Klinik " + nama;
         } else if ("DOKTER".equals(role)) {
             String namaDokter = nama.trim();

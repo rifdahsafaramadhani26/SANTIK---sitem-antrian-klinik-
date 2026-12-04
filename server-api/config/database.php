@@ -2,7 +2,7 @@
 
 class Database {
 
-    private $host = "localhost";
+    private $host = "127.0.0.1";
     private $username = "root";
     private $password = "";
     private $database = "db_antrian_klinik";

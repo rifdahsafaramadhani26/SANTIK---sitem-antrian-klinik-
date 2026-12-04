@@ -1,5 +1,5 @@
-
 package com.klinik.antrian;
+import com.klinik.antrian.view.dokter.DokterView;
 
 import javax.swing.*;
 import java.awt.*;
@@ -12,6 +12,7 @@ import com.klinik.antrian.view.pasien.PasienView;
 import com.klinik.antrian.controller.AuthController;
 import com.klinik.antrian.controller.PasienController;
 import com.klinik.antrian.controller.PenggunaController;
+import com.klinik.antrian.controller.DokterController;
 
 import com.google.gson.JsonObject;
 
@@ -28,6 +29,7 @@ public class Main {
     private static LoginView loginView;
     private static PenggunaView penggunaView;
     private static HakAksesView hakAksesView;
+    private static DokterView dokterView;
 
     private static JsonObject penggunaLogin;
     // Label sapaan Dashboard yang diperbarui setiap kali pengguna login.
@@ -38,6 +40,7 @@ public class Main {
     private static JButton btnDashboard;
     private static JButton btnPasien;
     private static JButton btnAntrian;
+    private static JButton btnDokter;
     private static JButton btnPengguna;
     private static JButton btnHakAkses;
     private static JButton btnKeluar;
@@ -155,9 +158,26 @@ public class Main {
     // CEK ADMIN
     // =========================================
 
-    private static boolean isAdmin() {
-        return "ADMIN".equals(getRole());
-    }
+    
+// =========================================
+// CEK ROLE PENGGUNA
+// =========================================
+
+private static boolean isAdmin() {
+    return "ADMIN".equals(getRole());
+}
+
+private static boolean isPetugas() {
+    String role = getRole();
+
+    return role.equals("PETUGAS")
+        || role.equals("PETUGAS KLINIK");
+}
+
+private static boolean isDokter() {
+    return "DOKTER".equals(getRole());
+}
+
 
     // =========================================
     // TERAPKAN HAK AKSES MENU
@@ -169,23 +189,33 @@ public class Main {
             return;
         }
 
-        // Hapus dahulu menu khusus admin
+        // Hapus menu khusus terlebih dahulu
+        menu.remove(btnDokter);
         menu.remove(btnPengguna);
         menu.remove(btnHakAkses);
 
-        // ADMIN mendapatkan kedua menu
-        if (isAdmin()) {
+        // Admin, Petugas, dan Dokter boleh melihat Data Dokter
+        if (isAdmin() || isPetugas() || isDokter()) {
+            menu.add(btnDokter, 3);
+        }
 
+        // Hanya Admin boleh mengakses Manajemen Akun
+        // dan Kelola Hak Akses
+        if (isAdmin()) {
             menu.add(btnPengguna);
             menu.add(btnHakAkses);
         }
 
-        // Role selain ADMIN tidak mendapatkan
-        // menu Manajemen Akun dan Kelola Hak Akses
+        // Admin boleh CRUD
+        // Petugas dan Dokter hanya boleh melihat
+        if (dokterView != null) {
+            dokterView.aturHakAkses(isAdmin());
+        }
 
         menu.revalidate();
         menu.repaint();
     }
+
 
     // =========================================
     // TAMPILKAN DASHBOARD
@@ -278,6 +308,7 @@ public class Main {
 
         btnDashboard = new JButton("Dashboard");
         btnPasien = new JButton("Data Pasien");
+        btnDokter = new JButton("Data Dokter");
         btnAntrian = new JButton("Antrian");
         btnPengguna = new JButton("Manajemen Akun");
         btnHakAkses = new JButton("Kelola Hak Akses");
@@ -321,6 +352,12 @@ public class Main {
 
         PasienController pasienController =
             new PasienController(pasienView);
+
+            // =================================
+// HALAMAN DATA DOKTER
+// =================================
+
+dokterView = new DokterView();
 
         // =================================
         // HALAMAN ANTRIAN
@@ -378,6 +415,11 @@ public class Main {
         );
 
         panelKonten.add(
+    dokterView,
+    "DOKTER"
+);
+
+        panelKonten.add(
             antrian,
             "ANTRIAN"
         );
@@ -405,6 +447,42 @@ public class Main {
         // =================================
         // EVENT DATA PASIEN
         // =================================
+
+        // =================================
+// EVENT DATA DOKTER
+// =================================
+
+
+
+btnDokter.addActionListener(e -> {
+
+    // Admin, Petugas, dan Dokter boleh melihat Data Dokter
+    if (!isAdmin() && !isPetugas() && !isDokter()) {
+
+        JOptionPane.showMessageDialog(
+            frame,
+            "Anda tidak memiliki hak akses.",
+            "Akses Ditolak",
+            JOptionPane.WARNING_MESSAGE
+        );
+
+        return;
+    }
+
+    // Atur hak akses berdasarkan role
+    dokterView.aturHakAkses(isAdmin());
+
+    // Muat data dokter
+    dokterView.muatDataDokter("");
+
+    // Tampilkan halaman Data Dokter
+    layoutKonten.show(
+        panelKonten,
+        "DOKTER"
+    );
+});
+
+
 
         btnPasien.addActionListener(e -> {
 
@@ -434,7 +512,7 @@ public class Main {
 
         btnPengguna.addActionListener(e -> {
 
-            if (!isAdmin()) {
+             if (!isAdmin()) {
 
                 JOptionPane.showMessageDialog(
                     frame,

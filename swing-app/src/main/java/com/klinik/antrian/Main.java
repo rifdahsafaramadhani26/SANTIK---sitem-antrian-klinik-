@@ -30,6 +30,8 @@ public class Main {
     private static HakAksesView hakAksesView;
 
     private static JsonObject penggunaLogin;
+    // Label sapaan Dashboard yang diperbarui setiap kali pengguna login.
+    private static JLabel lblSapaanDashboard;
 
     private static JPanel menu;
 
@@ -81,6 +83,11 @@ public class Main {
                 }
 
                 penggunaLogin = user;
+
+                // Perbarui sapaan Dashboard sesuai akun yang baru login.
+                if (lblSapaanDashboard != null) {
+                    lblSapaanDashboard.setText(getSapaanPengguna());
+                }
 
                 // Terapkan menu berdasarkan role
                 terapkanHakAkses();
@@ -299,30 +306,12 @@ public class Main {
         );
 
         // =================================
-        // DASHBOARD
+        // DASHBOARD SANTIK
+        // Hanya isi Dashboard yang diperbarui.
+        // Halaman/menu lain tetap menggunakan kode semula.
         // =================================
 
-        JPanel dashboard = new JPanel(
-            new BorderLayout()
-        );
-
-        dashboard.setBackground(
-            new Color(245, 248, 250)
-        );
-
-        JLabel welcome = new JLabel(
-            "Selamat Datang di Sistem Antrian Klinik",
-            SwingConstants.CENTER
-        );
-
-        welcome.setFont(
-            new Font("Arial", Font.BOLD, 23)
-        );
-
-        dashboard.add(
-            welcome,
-            BorderLayout.CENTER
-        );
+        JPanel dashboard = buatDashboard();
 
         // =================================
         // DATA PASIEN
@@ -534,6 +523,11 @@ public class Main {
                             // Hapus data pengguna
                             penggunaLogin = null;
 
+                            // Reset sapaan ketika pengguna logout.
+                            if (lblSapaanDashboard != null) {
+                                lblSapaanDashboard.setText(getSapaanPengguna());
+                            }
+
                             // Sembunyikan menu khusus admin
                             terapkanHakAkses();
 
@@ -620,4 +614,268 @@ public class Main {
 
         return halaman;
     }
+
+    // =========================================
+    // MEMBUAT DASHBOARD SANTIK
+    // =========================================
+
+    private static JPanel buatDashboard() {
+
+        Color hijauUtama = new Color(30, 136, 120);
+        Color hijauGelap = new Color(21, 105, 92);
+        Color latar = new Color(245, 248, 250);
+        Color teks = new Color(48, 60, 66);
+
+        JPanel dashboard = new JPanel(new BorderLayout());
+        dashboard.setBackground(latar);
+        dashboard.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
+
+        // Isi dashboard menggunakan lebar viewport agar tidak membuat
+        // scroll horizontal pada ukuran jendela yang berbeda.
+        JPanel isi = new JPanel();
+        isi.setLayout(new BoxLayout(isi, BoxLayout.Y_AXIS));
+        isi.setBackground(latar);
+        isi.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
+
+        // Banner SANTIK dibuat lebih ringkas agar semua bagian muat di layar.
+        JPanel banner = new JPanel();
+        banner.setLayout(new BoxLayout(banner, BoxLayout.Y_AXIS));
+        banner.setBackground(hijauUtama);
+        banner.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(hijauGelap, 1),
+            BorderFactory.createEmptyBorder(13, 20, 13, 20)
+        ));
+        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
+        banner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 155));
+
+        JLabel lblNamaAplikasi = new JLabel("SANTIK");
+        lblNamaAplikasi.setForeground(Color.WHITE);
+        lblNamaAplikasi.setFont(new Font("Arial", Font.BOLD, 27));
+        lblNamaAplikasi.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblKepanjangan = new JLabel("Sistem Klinik Layanan Praktik");
+        lblKepanjangan.setForeground(Color.WHITE);
+        lblKepanjangan.setFont(new Font("Arial", Font.BOLD, 17));
+        lblKepanjangan.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblStudiKasus = new JLabel(
+            "Sistem Antrean Pasien pada Layanan Praktik Dokter di Puskesmas Sindang"
+        );
+        lblStudiKasus.setForeground(new Color(230, 250, 246));
+        lblStudiKasus.setFont(new Font("Arial", Font.PLAIN, 12));
+        lblStudiKasus.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblSapaanDashboard = new JLabel(getSapaanPengguna());
+        lblSapaanDashboard.setForeground(Color.WHITE);
+        lblSapaanDashboard.setFont(new Font("Arial", Font.BOLD, 19));
+        lblSapaanDashboard.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel lblKeterangan = new JLabel(
+            "Selamat beraktivitas. Semoga pelayanan pasien hari ini berjalan lancar."
+        );
+        lblKeterangan.setForeground(new Color(230, 250, 246));
+        lblKeterangan.setFont(new Font("Arial", Font.PLAIN, 12));
+        lblKeterangan.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        banner.add(lblNamaAplikasi);
+        banner.add(Box.createVerticalStrut(1));
+        banner.add(lblKepanjangan);
+        banner.add(Box.createVerticalStrut(3));
+        banner.add(lblStudiKasus);
+        banner.add(Box.createVerticalStrut(10));
+        banner.add(lblSapaanDashboard);
+        banner.add(Box.createVerticalStrut(3));
+        banner.add(lblKeterangan);
+
+        isi.add(banner);
+        isi.add(Box.createVerticalStrut(10));
+
+        // Profil Puskesmas dan alamat.
+        JPanel profil = new JPanel(new BorderLayout(8, 6));
+        profil.setBackground(Color.WHITE);
+        profil.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 228, 232)),
+            BorderFactory.createEmptyBorder(11, 15, 11, 15)
+        ));
+        profil.setAlignmentX(Component.LEFT_ALIGNMENT);
+        profil.setMaximumSize(new Dimension(Integer.MAX_VALUE, 112));
+
+        JLabel lblProfilJudul = new JLabel("PROFIL PUSKESMAS SINDANG");
+        lblProfilJudul.setForeground(hijauGelap);
+        lblProfilJudul.setFont(new Font("Arial", Font.BOLD, 16));
+
+        JLabel lblProfilIsi = new JLabel(
+            "<html><div style='width:100%'>"
+            + "Puskesmas Sindang menjadi lokasi studi kasus pengembangan SANTIK, "
+            + "yaitu aplikasi untuk membantu pengelolaan antrean pasien pada layanan praktik dokter. "
+            + "Melalui sistem ini, proses pelayanan diharapkan menjadi lebih tertata dan informasinya "
+            + "lebih mudah dikelola.<br>"
+            + "<b>Alamat:</b> Jl. Raya Rambatan Wetan, Desa Rambatan Wetan, "
+            + "Kecamatan Sindang, Kabupaten Indramayu, Jawa Barat 45221"
+            + "</div></html>"
+        );
+        lblProfilIsi.setForeground(teks);
+        lblProfilIsi.setFont(new Font("Arial", Font.PLAIN, 12));
+
+        profil.add(lblProfilJudul, BorderLayout.NORTH);
+        profil.add(lblProfilIsi, BorderLayout.CENTER);
+        isi.add(profil);
+        isi.add(Box.createVerticalStrut(10));
+
+        JLabel lblFitur = new JLabel("INFORMASI LAYANAN SANTIK");
+        lblFitur.setForeground(teks);
+        lblFitur.setFont(new Font("Arial", Font.BOLD, 16));
+        lblFitur.setAlignmentX(Component.LEFT_ALIGNMENT);
+        isi.add(lblFitur);
+        isi.add(Box.createVerticalStrut(7));
+
+        // Tiga kartu berbagi lebar yang tersedia; tidak memakai lebar tetap.
+        JPanel kartuPanel = new JPanel(new GridLayout(1, 3, 10, 0));
+        kartuPanel.setBackground(latar);
+        kartuPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        kartuPanel.setPreferredSize(new Dimension(900, 132));
+        kartuPanel.setMinimumSize(new Dimension(0, 132));
+        kartuPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 132));
+
+        kartuPanel.add(buatKartuInfo(
+            "DATA PASIEN",
+            "Pencatatan dan pengelolaan informasi pasien agar data tersimpan lebih rapi dan mudah ditelusuri."
+        ));
+        kartuPanel.add(buatKartuInfo(
+            "ANTREAN PASIEN",
+            "Mendukung pengelolaan antrean pasien pada layanan praktik dokter agar alur pelayanan lebih teratur."
+        ));
+        kartuPanel.add(buatKartuInfo(
+            "AKUN & HAK AKSES",
+            "Pengelolaan akun pengguna serta pengaturan akses berdasarkan peran Admin, Petugas, dan Dokter."
+        ));
+
+        isi.add(kartuPanel);
+        isi.add(Box.createVerticalStrut(10));
+
+        JPanel catatan = new JPanel(new BorderLayout());
+        catatan.setBackground(new Color(232, 244, 241));
+        catatan.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(190, 220, 212)),
+            BorderFactory.createEmptyBorder(9, 13, 9, 13)
+        ));
+        catatan.setAlignmentX(Component.LEFT_ALIGNMENT);
+        catatan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+
+        JLabel lblCatatan = new JLabel(
+            "<html><b>LAYANAN LEBIH TERTATA, ANTREAN LEBIH TERKELOLA</b><br>"
+            + "SANTIK dikembangkan sebagai sistem pendukung administrasi antrean pasien "
+            + "pada layanan praktik dokter di Puskesmas Sindang.</html>"
+        );
+        lblCatatan.setForeground(hijauGelap);
+        lblCatatan.setFont(new Font("Arial", Font.PLAIN, 12));
+        catatan.add(lblCatatan, BorderLayout.CENTER);
+        isi.add(catatan);
+
+        JScrollPane scroll = new JScrollPane(isi);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.setHorizontalScrollBarPolicy(
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
+        );
+        scroll.setVerticalScrollBarPolicy(
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
+        );
+        scroll.getViewport().setBackground(latar);
+        scroll.getVerticalScrollBar().setUnitIncrement(14);
+
+        // Paksa lebar isi mengikuti area yang tersedia, sehingga kartu tidak
+        // melebar melewati sisi kanan dashboard.
+        scroll.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                int lebar = scroll.getViewport().getWidth();
+                if (lebar > 0) {
+                    isi.setPreferredSize(new Dimension(lebar, isi.getPreferredSize().height));
+                    isi.revalidate();
+                }
+            }
+        });
+
+        dashboard.add(scroll, BorderLayout.CENTER);
+        return dashboard;
+    }
+
+    // =========================================
+    // KARTU INFORMASI DASHBOARD
+    // =========================================
+
+    private static JPanel buatKartuInfo(String judul, String deskripsi) {
+
+        JPanel kartu = new JPanel(new BorderLayout(6, 10));
+        kartu.setBackground(Color.WHITE);
+        kartu.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(215, 226, 230)),
+            BorderFactory.createEmptyBorder(11, 12, 11, 12)
+        ));
+
+        JLabel lblJudul = new JLabel(judul);
+        lblJudul.setForeground(new Color(30, 136, 120));
+        lblJudul.setFont(new Font("Arial", Font.BOLD, 14));
+
+        JLabel lblDeskripsi = new JLabel(
+            "<html><div style='width:100%'>" + deskripsi + "</div></html>"
+        );
+        lblDeskripsi.setForeground(new Color(65, 75, 80));
+        lblDeskripsi.setFont(new Font("Arial", Font.PLAIN, 11));
+
+        kartu.add(lblJudul, BorderLayout.NORTH);
+        kartu.add(lblDeskripsi, BorderLayout.CENTER);
+        return kartu;
+    }
+
+    // =========================================
+    // SAPAAN DINAMIS BERDASARKAN AKUN LOGIN
+    // =========================================
+
+    private static String getSapaanPengguna() {
+
+        String role = getRole();
+        String nama = ambilDataPengguna("nama_lengkap");
+
+        if (nama.isEmpty()) {
+            nama = ambilDataPengguna("nama");
+        }
+        if (nama.isEmpty()) {
+            nama = ambilDataPengguna("username");
+        }
+        if (nama.isEmpty()) {
+            nama = "Pengguna SANTIK";
+        }
+
+        if ("ADMIN".equals(role)) {
+            return "Selamat Datang, Admin " + nama;
+        } else if ("PETUGAS".equals(role)) {
+            return "Selamat Datang, Petugas Klinik " + nama;
+        } else if ("DOKTER".equals(role)) {
+            String namaDokter = nama.trim();
+            if (!namaDokter.toLowerCase().startsWith("dr.")) {
+                namaDokter = "dr. " + namaDokter;
+            }
+            return "Selamat Datang, " + namaDokter;
+        }
+
+        return "Selamat Datang, " + nama;
+    }
+
+    // Membaca nilai dari JsonObject dengan aman.
+    private static String ambilDataPengguna(String key) {
+
+        if (penggunaLogin == null
+            || !penggunaLogin.has(key)
+            || penggunaLogin.get(key).isJsonNull()) {
+            return "";
+        }
+
+        try {
+            return penggunaLogin.get(key).getAsString().trim();
+        } catch (Exception ex) {
+            return "";
+        }
+    }
+
 }

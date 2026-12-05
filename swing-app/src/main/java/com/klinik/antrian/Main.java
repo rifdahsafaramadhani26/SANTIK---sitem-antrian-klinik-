@@ -1,4 +1,6 @@
+
 package com.klinik.antrian;
+
 import com.klinik.antrian.view.dokter.DokterView;
 import com.klinik.antrian.view.poli.PoliView;
 import com.klinik.antrian.controller.PoliController;
@@ -6,6 +8,10 @@ import com.klinik.antrian.view.jadwal_praktik.JadwalPraktikView;
 import com.klinik.antrian.controller.JadwalPraktikController;
 import com.klinik.antrian.view.kunjungan.KunjunganView;
 import com.klinik.antrian.controller.KunjunganController;
+
+// IMPORT MODUL 5
+import com.klinik.antrian.view.antrean.AntreanView;
+import com.klinik.antrian.controller.AntreanController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -42,8 +48,16 @@ public class Main {
     private static KunjunganView kunjunganView;
     private static JButton btnKunjungan;
 
+    // =========================================
+    // MODUL 5 - ANTREAN
+    // =========================================
+
+    private static AntreanView antreanView;
+    private static AntreanController antreanController;
+
     private static JsonObject penggunaLogin;
-    // Label sapaan Dashboard yang diperbarui setiap kali pengguna login.
+
+    // Label sapaan Dashboard
     private static JLabel lblSapaanDashboard;
 
     private static JPanel menu;
@@ -88,35 +102,39 @@ public class Main {
             loginView = new LoginView(user -> {
 
                 if (user == null) {
+
                     JOptionPane.showMessageDialog(
                         frame,
                         "Data pengguna tidak valid.",
                         "Login Gagal",
                         JOptionPane.ERROR_MESSAGE
                     );
+
                     return;
                 }
 
                 penggunaLogin = user;
 
-                // Kirim identitas pengguna ke Modul 4
-if (kunjunganView != null) {
-    kunjunganView.setPenggunaLogin(user);
-}
-
-                // Perbarui sapaan Dashboard sesuai akun yang baru login.
-                if (lblSapaanDashboard != null) {
-                    lblSapaanDashboard.setText(getSapaanPengguna());
+                // Kirim identitas pengguna ke Modul 4.
+                if (kunjunganView != null) {
+                    kunjunganView.setPenggunaLogin(user);
                 }
 
-                // Terapkan menu berdasarkan role
+                // Perbarui sapaan Dashboard.
+                if (lblSapaanDashboard != null) {
+
+                    lblSapaanDashboard.setText(
+                        getSapaanPengguna()
+                    );
+                }
+
+                // Terapkan menu berdasarkan role.
                 terapkanHakAkses();
 
-                // PENTING:
-                // Setiap login selalu kembali ke Dashboard
+                // Setiap login kembali ke Dashboard.
                 tampilkanDashboard();
 
-                // Tampilkan aplikasi
+                // Tampilkan aplikasi.
                 cardLayout.show(content, "APP");
 
                 frame.setTitle(
@@ -161,6 +179,7 @@ if (kunjunganView != null) {
 
         if (!penggunaLogin.has("nama_role")
             || penggunaLogin.get("nama_role").isJsonNull()) {
+
             return "";
         }
 
@@ -172,33 +191,31 @@ if (kunjunganView != null) {
     }
 
     // =========================================
-    // CEK ADMIN
+    // CEK ROLE PENGGUNA
     // =========================================
 
-    
-// =========================================
-// CEK ROLE PENGGUNA
-// =========================================
+    private static boolean isAdmin() {
 
-private static boolean isAdmin() {
-    return "ADMIN".equals(getRole());
-}
+        return "ADMIN".equals(getRole());
+    }
 
-private static boolean isPetugas() {
-    String role = getRole();
+    private static boolean isPetugas() {
 
-    return role.equals("PETUGAS")
-        || role.equals("PETUGAS KLINIK");
-}
+        String role = getRole();
 
-private static boolean isDokter() {
-    return "DOKTER".equals(getRole());
-}
+        return role.equals("PETUGAS")
+            || role.equals("PETUGAS KLINIK");
+    }
 
-private static boolean isPasien() {
-    return "PASIEN".equals(getRole());
-}
+    private static boolean isDokter() {
 
+        return "DOKTER".equals(getRole());
+    }
+
+    private static boolean isPasien() {
+
+        return "PASIEN".equals(getRole());
+    }
 
     // =========================================
     // TERAPKAN HAK AKSES MENU
@@ -206,51 +223,87 @@ private static boolean isPasien() {
 
     private static void terapkanHakAkses() {
 
-    if (menu == null) {
-        return;
+        if (menu == null) {
+            return;
+        }
+
+        // Kembalikan posisi menu antrean sebelum
+        // mengatur indeks menu lainnya.
+        if (btnAntrian.getParent() != menu) {
+            menu.add(btnAntrian, 2);
+        }
+
+        // Bersihkan menu khusus.
+        menu.remove(btnDokter);
+        menu.remove(btnPoli);
+        menu.remove(btnJadwalPraktik);
+        menu.remove(btnKunjungan);
+        menu.remove(btnPengguna);
+        menu.remove(btnHakAkses);
+
+        // Admin, Petugas, dan Dokter
+        // boleh melihat Data Dokter.
+        if (isAdmin() || isPetugas() || isDokter()) {
+
+            menu.add(btnDokter, 3);
+        }
+
+        // Admin mendapatkan akses pengelolaan Poli.
+        if (isAdmin()) {
+
+            menu.add(btnPoli, 4);
+            menu.add(btnJadwalPraktik, 5);
+            menu.add(btnPengguna, 6);
+            menu.add(btnHakAkses, 7);
+        }
+
+        // Petugas dan Dokter boleh melihat Jadwal Praktik.
+        else if (isPetugas() || isDokter()) {
+
+            menu.add(btnJadwalPraktik, 4);
+        }
+
+        // =========================================
+        // HAK AKSES MODUL 4 - KUNJUNGAN
+        // =========================================
+
+        if (isPetugas()) {
+
+            menu.add(
+                btnKunjungan,
+                menu.getComponentCount() - 1
+            );
+        }
+
+        // Hak akses CRUD Data Dokter.
+        if (dokterView != null) {
+
+            dokterView.aturHakAkses(isAdmin());
+        }
+
+        // =========================================
+        // HAK AKSES MODUL 5 - ANTREAN
+        // =========================================
+
+        // ADMIN boleh melihat.
+        // PETUGAS boleh mengelola.
+        // DOKTER belum diberikan akses Modul 5.
+
+        if (!isAdmin() && !isPetugas()) {
+
+            menu.remove(btnAntrian);
+        }
+
+        if (antreanController != null) {
+
+            antreanController.setPenggunaLogin(
+                getRole()
+            );
+        }
+
+        menu.revalidate();
+        menu.repaint();
     }
-
-    // Bersihkan menu khusus
-    menu.remove(btnDokter);
-    menu.remove(btnPoli);
-    menu.remove(btnJadwalPraktik);
-    menu.remove(btnKunjungan);
-    menu.remove(btnPengguna);
-    menu.remove(btnHakAkses);
-
-    // Admin, Petugas, dan Dokter boleh melihat Data Dokter
-    if (isAdmin() || isPetugas() || isDokter()) {
-        menu.add(btnDokter, 3);
-    }
-
-    // Admin mendapatkan akses pengelolaan Poli
-    if (isAdmin()) {
-        menu.add(btnPoli, 4);
-        menu.add(btnJadwalPraktik, 5);
-        menu.add(btnPengguna, 6);
-        menu.add(btnHakAkses, 7);
-    }
-
-    // Petugas dan Dokter boleh melihat Jadwal Praktik
-    else if (isPetugas() || isDokter()) {
-        menu.add(btnJadwalPraktik, 4);
-    }
-
-    // Modul 4: Admin dan Petugas dapat mengakses pendaftaran kunjungan.
-    if (isPetugas()) {
-    menu.add(btnKunjungan, menu.getComponentCount() - 1);
-}
-
-    // Hak akses CRUD Data Dokter
-   // Hak akses CRUD Data Dokter
-if (dokterView != null) {
-    dokterView.aturHakAkses(isAdmin());
-}
-
-    menu.revalidate();
-    menu.repaint();
-}
-
 
     // =========================================
     // TAMPILKAN DASHBOARD
@@ -342,23 +395,36 @@ if (dokterView != null) {
         );
 
         btnDashboard = new JButton("Dashboard");
+
         btnPasien = new JButton("Data Pasien");
+
         btnDokter = new JButton("Data Dokter");
+
         btnPoli = new JButton("Kelola Data Poli");
-        btnJadwalPraktik = new JButton("Jadwal Praktik");
-        btnKunjungan = new JButton("Pendaftaran Kunjungan");
+
+        btnJadwalPraktik =
+            new JButton("Jadwal Praktik");
+
+        btnKunjungan =
+            new JButton("Pendaftaran Kunjungan");
+
         btnAntrian = new JButton("Antrian");
-        btnPengguna = new JButton("Manajemen Akun");
-        btnHakAkses = new JButton("Kelola Hak Akses");
+
+        btnPengguna =
+            new JButton("Manajemen Akun");
+
+        btnHakAkses =
+            new JButton("Kelola Hak Akses");
+
         btnKeluar = new JButton("Keluar");
 
-        // Menu umum
+        // Menu umum.
         menu.add(btnDashboard);
         menu.add(btnPasien);
         menu.add(btnAntrian);
 
         // Menu khusus admin ditambahkan
-        // melalui terapkanHakAkses()
+        // melalui terapkanHakAkses().
 
         menu.add(btnKeluar);
 
@@ -376,8 +442,6 @@ if (dokterView != null) {
 
         // =================================
         // DASHBOARD SANTIK
-        // Hanya isi Dashboard yang diperbarui.
-        // Halaman/menu lain tetap menggunakan kode semula.
         // =================================
 
         JPanel dashboard = buatDashboard();
@@ -391,56 +455,50 @@ if (dokterView != null) {
         PasienController pasienController =
             new PasienController(pasienView);
 
-            // =================================
-// HALAMAN DATA DOKTER
-// =================================
-
-dokterView = new DokterView();
-
-// =================================
-// HALAMAN KELOLA DATA POLI
-// =================================
-
-poliView = new PoliView();
-
-PoliController poliController =
-    new PoliController(poliView);
-    // HALAMAN JADWAL PRAKTIK
-jadwalPraktikView = new JadwalPraktikView();
-
-JadwalPraktikController jadwalController =
-    new JadwalPraktikController(jadwalPraktikView);
-
-// =================================
-// HALAMAN MODUL 4 - KUNJUNGAN
-// =================================
-kunjunganView = new KunjunganView();
-KunjunganController kunjunganController =
-    new KunjunganController(kunjunganView);
-
         // =================================
-        // HALAMAN ANTRIAN
+        // HALAMAN DATA DOKTER
         // =================================
 
-        JPanel antrian = new JPanel(
-            new BorderLayout()
-        );
+        dokterView = new DokterView();
 
-        antrian.setBackground(Color.WHITE);
+        // =================================
+        // HALAMAN KELOLA DATA POLI
+        // =================================
 
-        JLabel judulAntrian = new JLabel(
-            "HALAMAN ANTRIAN PASIEN",
-            SwingConstants.CENTER
-        );
+        poliView = new PoliView();
 
-        judulAntrian.setFont(
-            new Font("Arial", Font.BOLD, 24)
-        );
+        PoliController poliController =
+            new PoliController(poliView);
 
-        antrian.add(
-            judulAntrian,
-            BorderLayout.CENTER
-        );
+        // =================================
+        // HALAMAN JADWAL PRAKTIK
+        // =================================
+
+        jadwalPraktikView =
+            new JadwalPraktikView();
+
+        JadwalPraktikController jadwalController =
+            new JadwalPraktikController(
+                jadwalPraktikView
+            );
+
+        // =================================
+        // HALAMAN MODUL 4 - KUNJUNGAN
+        // =================================
+
+        kunjunganView = new KunjunganView();
+
+        KunjunganController kunjunganController =
+            new KunjunganController(kunjunganView);
+
+        // =================================
+        // HALAMAN MODUL 5 - ANTREAN
+        // =================================
+
+        antreanView = new AntreanView();
+
+        antreanController =
+            new AntreanController(antreanView);
 
         // =================================
         // MANAJEMEN AKUN
@@ -474,26 +532,28 @@ KunjunganController kunjunganController =
         );
 
         panelKonten.add(
-    dokterView,
-    "DOKTER"
-);
+            dokterView,
+            "DOKTER"
+        );
 
-panelKonten.add(
-    poliView,
-    "POLI"
-);
-
-panelKonten.add(
-    jadwalPraktikView,
-    "JADWAL_PRAKTIK"
-);
-
-panelKonten.add(
-    kunjunganView,
-    "KUNJUNGAN"
-);
         panelKonten.add(
-            antrian,
+            poliView,
+            "POLI"
+        );
+
+        panelKonten.add(
+            jadwalPraktikView,
+            "JADWAL_PRAKTIK"
+        );
+
+        panelKonten.add(
+            kunjunganView,
+            "KUNJUNGAN"
+        );
+
+        // Daftarkan halaman Modul 5.
+        panelKonten.add(
+            antreanView,
             "ANTRIAN"
         );
 
@@ -514,124 +574,133 @@ panelKonten.add(
         btnDashboard.addActionListener(e -> {
 
             tampilkanDashboard();
-
         });
 
         // =================================
-        // EVENT DATA PASIEN
+        // EVENT DATA DOKTER
         // =================================
 
-        // =================================
-// EVENT DATA DOKTER
-// =================================
+        btnDokter.addActionListener(e -> {
 
+            // Admin, Petugas, dan Dokter
+            // boleh melihat Data Dokter.
+            if (!isAdmin()
+                && !isPetugas()
+                && !isDokter()) {
 
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Anda tidak memiliki hak akses.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE
+                );
 
-btnDokter.addActionListener(e -> {
+                return;
+            }
 
-    // Admin, Petugas, dan Dokter boleh melihat Data Dokter
-    if (!isAdmin() && !isPetugas() && !isDokter()) {
+            // Atur hak akses berdasarkan role.
+            dokterView.aturHakAkses(isAdmin());
 
-        JOptionPane.showMessageDialog(
-            frame,
-            "Anda tidak memiliki hak akses.",
-            "Akses Ditolak",
-            JOptionPane.WARNING_MESSAGE
-        );
+            // Muat data dokter.
+            dokterView.muatDataDokter("");
 
-        return;
-    }
-
-    // Atur hak akses berdasarkan role
-dokterView.aturHakAkses(isAdmin());
-
-// Muat data dokter
-dokterView.muatDataDokter("");
-
-// Tampilkan halaman Data Dokter
-layoutKonten.show(
-    panelKonten,
-    "DOKTER"
-);
-});
-
-
-// =================================
-// EVENT KELOLA DATA POLI
-// =================================
-
-btnPoli.addActionListener(e -> {
-
-    if (!isAdmin()) {
-        JOptionPane.showMessageDialog(
-            frame,
-            "Anda tidak memiliki hak akses.",
-            "Akses Ditolak",
-            JOptionPane.WARNING_MESSAGE
-        );
-        return;
-    }
-
-    poliView.aturHakAkses(isAdmin());
-    poliView.muatDataPoli("");
-
-    layoutKonten.show(
-        panelKonten,
-        "POLI"
-    );
-});
-
-// EVENT JADWAL PRAKTIK
-btnJadwalPraktik.addActionListener(e -> {
-
-    if (!isAdmin() && !isPetugas() && !isDokter()) {
-        JOptionPane.showMessageDialog(
-            frame,
-            "Anda tidak memiliki hak akses.",
-            "Akses Ditolak",
-            JOptionPane.WARNING_MESSAGE
-        );
-        return;
-    }
-
-    jadwalPraktikView.muatDataJadwal("");
-
-    // Atur hak akses berdasarkan role
-    jadwalPraktikView.aturHakAkses(isAdmin());
-
-    layoutKonten.show(
-        panelKonten,
-        "JADWAL_PRAKTIK"
-    );
-});
-
+            // Tampilkan halaman Data Dokter.
+            layoutKonten.show(
+                panelKonten,
+                "DOKTER"
+            );
+        });
 
         // =================================
-        // EVENT PENDAFTARAN KUNJUNGAN - MODUL 4
+        // EVENT KELOLA DATA POLI
         // =================================
-        
-btnKunjungan.addActionListener(e -> {
 
-    if (!isPetugas()) {
-        JOptionPane.showMessageDialog(
-            frame,
-            "Anda tidak memiliki hak akses.",
-            "Akses Ditolak",
-            JOptionPane.WARNING_MESSAGE
-        );
-        return;
-    }
+        btnPoli.addActionListener(e -> {
 
-    layoutKonten.show(
-        panelKonten,
-        "KUNJUNGAN"
-    );
+            if (!isAdmin()) {
 
-    if (isPasien()) {
-        kunjunganView.aksiRiwayat();
-    }
-});
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Anda tidak memiliki hak akses.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE
+                );
 
+                return;
+            }
+
+            poliView.aturHakAkses(isAdmin());
+
+            poliView.muatDataPoli("");
+
+            layoutKonten.show(
+                panelKonten,
+                "POLI"
+            );
+        });
+
+        // =================================
+        // EVENT JADWAL PRAKTIK
+        // =================================
+
+        btnJadwalPraktik.addActionListener(e -> {
+
+            if (!isAdmin()
+                && !isPetugas()
+                && !isDokter()) {
+
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Anda tidak memiliki hak akses.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            jadwalPraktikView.muatDataJadwal("");
+
+            // Atur hak akses berdasarkan role.
+            jadwalPraktikView.aturHakAkses(
+                isAdmin()
+            );
+
+            layoutKonten.show(
+                panelKonten,
+                "JADWAL_PRAKTIK"
+            );
+        });
+
+        // =================================
+        // EVENT PENDAFTARAN KUNJUNGAN
+        // MODUL 4
+        // =================================
+
+        btnKunjungan.addActionListener(e -> {
+
+            if (!isPetugas()) {
+
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Anda tidak memiliki hak akses.",
+                    "Akses Ditolak",
+                    JOptionPane.WARNING_MESSAGE
+                );
+
+                return;
+            }
+
+            layoutKonten.show(
+                panelKonten,
+                "KUNJUNGAN"
+            );
+
+            if (isPasien()) {
+
+                kunjunganView.aksiRiwayat();
+            }
+        });
 
         // =================================
         // EVENT DATA PASIEN
@@ -643,20 +712,40 @@ btnKunjungan.addActionListener(e -> {
                 panelKonten,
                 "PASIEN"
             );
-
         });
 
         // =================================
-        // EVENT ANTRIAN
+        // EVENT ANTREAN - MODUL 5
         // =================================
 
         btnAntrian.addActionListener(e -> {
 
+            // Hanya Admin dan Petugas
+            // yang boleh mengakses Modul 5.
+            if (!isAdmin() && !isPetugas()) {
+
+                return;
+            }
+
+            // Cegah akses selama proses logout.
+            if (!btnKeluar.isEnabled()) {
+
+                return;
+            }
+
+            // Kirim role pengguna ke Controller.
+            antreanController.setPenggunaLogin(
+                getRole()
+            );
+
+            // Tampilkan halaman antrean.
             layoutKonten.show(
                 panelKonten,
                 "ANTRIAN"
             );
 
+            // Muat data antrean dan poli dari API.
+            antreanController.muatAwal();
         });
 
         // =================================
@@ -665,7 +754,7 @@ btnKunjungan.addActionListener(e -> {
 
         btnPengguna.addActionListener(e -> {
 
-             if (!isAdmin()) {
+            if (!isAdmin()) {
 
                 JOptionPane.showMessageDialog(
                     frame,
@@ -683,7 +772,6 @@ btnKunjungan.addActionListener(e -> {
                 panelKonten,
                 "PENGGUNA"
             );
-
         });
 
         // =================================
@@ -708,7 +796,6 @@ btnKunjungan.addActionListener(e -> {
                 panelKonten,
                 "HAK_AKSES"
             );
-
         });
 
         // =================================
@@ -716,6 +803,21 @@ btnKunjungan.addActionListener(e -> {
         // =================================
 
         btnKeluar.addActionListener(e -> {
+
+            // Jangan logout saat API antrean
+            // masih memproses permintaan.
+            if (antreanView != null
+                && antreanView.isSedangMemuat()) {
+
+                JOptionPane.showMessageDialog(
+                    frame,
+                    "Tunggu proses antrean selesai sebelum logout.",
+                    "Informasi",
+                    JOptionPane.INFORMATION_MESSAGE
+                );
+
+                return;
+            }
 
             int pilihan = JOptionPane.showConfirmDialog(
                 frame,
@@ -725,10 +827,20 @@ btnKunjungan.addActionListener(e -> {
             );
 
             if (pilihan != JOptionPane.YES_OPTION) {
+
                 return;
             }
 
             btnKeluar.setEnabled(false);
+
+            btnAntrian.setEnabled(false);
+
+            // Cegah aksi antrean baru selama logout.
+            if (antreanView != null
+                && antreanView.isShowing()) {
+
+                tampilkanDashboard();
+            }
 
             new SwingWorker<JsonObject, Void>() {
 
@@ -751,29 +863,60 @@ btnKunjungan.addActionListener(e -> {
                             && !response.get("success").isJsonNull()
                             && response.get("success").getAsBoolean()) {
 
-                            // Hapus data pengguna
+                            // Hapus data pengguna.
                             penggunaLogin = null;
 
-                            // Bersihkan identitas dan riwayat yang tampil di Modul 4.
+                            // Bersihkan identitas dan riwayat
+                            // yang tampil di Modul 4.
                             if (kunjunganView != null) {
-                                kunjunganView.setPenggunaLogin(null);
+
+                                kunjunganView.setPenggunaLogin(
+                                    null
+                                );
                             }
 
-                            // Reset sapaan ketika pengguna logout.
+                            // =================================
+                            // RESET TAMPILAN MODUL 5
+                            // =================================
+
+                            if (antreanView != null) {
+
+                                panelKonten.remove(
+                                    antreanView
+                                );
+
+                                antreanView =
+                                    new AntreanView();
+
+                                antreanController =
+                                    new AntreanController(
+                                        antreanView
+                                    );
+
+                                panelKonten.add(
+                                    antreanView,
+                                    "ANTRIAN"
+                                );
+                            }
+
+                            // Reset sapaan Dashboard.
                             if (lblSapaanDashboard != null) {
-                                lblSapaanDashboard.setText(getSapaanPengguna());
+
+                                lblSapaanDashboard.setText(
+                                    getSapaanPengguna()
+                                );
                             }
 
-                            // Sembunyikan menu khusus admin
+                            // Sembunyikan menu khusus.
                             terapkanHakAkses();
 
-                            // Reset halaman ke Dashboard
+                            // Reset halaman ke Dashboard.
                             tampilkanDashboard();
 
-                            // Reset password
+                            // Reset password.
                             loginView.resetPassword();
 
-                            // Kembali ke Login
+                            // Kembali ke Login.
                             cardLayout.show(
                                 content,
                                 "LOGIN"
@@ -820,6 +963,8 @@ btnKunjungan.addActionListener(e -> {
                     } finally {
 
                         btnKeluar.setEnabled(true);
+
+                        btnAntrian.setEnabled(true);
                     }
                 }
 
@@ -845,7 +990,7 @@ btnKunjungan.addActionListener(e -> {
             BorderLayout.CENTER
         );
 
-        // Halaman awal aplikasi
+        // Halaman awal aplikasi.
         tampilkanDashboard();
 
         return halaman;
@@ -857,88 +1002,221 @@ btnKunjungan.addActionListener(e -> {
 
     private static JPanel buatDashboard() {
 
-        Color hijauUtama = new Color(30, 136, 120);
-        Color hijauGelap = new Color(21, 105, 92);
-        Color latar = new Color(245, 248, 250);
-        Color teks = new Color(48, 60, 66);
+        Color hijauUtama =
+            new Color(30, 136, 120);
 
-        JPanel dashboard = new JPanel(new BorderLayout());
+        Color hijauGelap =
+            new Color(21, 105, 92);
+
+        Color latar =
+            new Color(245, 248, 250);
+
+        Color teks =
+            new Color(48, 60, 66);
+
+        JPanel dashboard =
+            new JPanel(new BorderLayout());
+
         dashboard.setBackground(latar);
-        dashboard.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
 
-        // Isi dashboard menggunakan lebar viewport agar tidak membuat
-        // scroll horizontal pada ukuran jendela yang berbeda.
+        dashboard.setBorder(
+            BorderFactory.createEmptyBorder(
+                12, 14, 12, 14
+            )
+        );
+
+        // Isi dashboard mengikuti lebar viewport.
         JPanel isi = new JPanel();
-        isi.setLayout(new BoxLayout(isi, BoxLayout.Y_AXIS));
+
+        isi.setLayout(
+            new BoxLayout(isi, BoxLayout.Y_AXIS)
+        );
+
         isi.setBackground(latar);
-        isi.setBorder(BorderFactory.createEmptyBorder(0, 0, 2, 0));
 
-        // Banner SANTIK dibuat lebih ringkas agar semua bagian muat di layar.
+        isi.setBorder(
+            BorderFactory.createEmptyBorder(
+                0, 0, 2, 0
+            )
+        );
+
+        // =================================
+        // BANNER SANTIK
+        // =================================
+
         JPanel banner = new JPanel();
-        banner.setLayout(new BoxLayout(banner, BoxLayout.Y_AXIS));
+
+        banner.setLayout(
+            new BoxLayout(
+                banner,
+                BoxLayout.Y_AXIS
+            )
+        );
+
         banner.setBackground(hijauUtama);
-        banner.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(hijauGelap, 1),
-            BorderFactory.createEmptyBorder(13, 20, 13, 20)
-        ));
-        banner.setAlignmentX(Component.LEFT_ALIGNMENT);
-        banner.setMaximumSize(new Dimension(Integer.MAX_VALUE, 155));
 
-        JLabel lblNamaAplikasi = new JLabel("SANTIK");
+        banner.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    hijauGelap, 1
+                ),
+                BorderFactory.createEmptyBorder(
+                    13, 20, 13, 20
+                )
+            )
+        );
+
+        banner.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
+        banner.setMaximumSize(
+            new Dimension(
+                Integer.MAX_VALUE,
+                155
+            )
+        );
+
+        JLabel lblNamaAplikasi =
+            new JLabel("SANTIK");
+
         lblNamaAplikasi.setForeground(Color.WHITE);
-        lblNamaAplikasi.setFont(new Font("Arial", Font.BOLD, 27));
-        lblNamaAplikasi.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JLabel lblKepanjangan = new JLabel("Sistem Klinik Layanan Praktik");
+        lblNamaAplikasi.setFont(
+            new Font("Arial", Font.BOLD, 27)
+        );
+
+        lblNamaAplikasi.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
+        JLabel lblKepanjangan = new JLabel(
+            "Sistem Klinik Layanan Praktik"
+        );
+
         lblKepanjangan.setForeground(Color.WHITE);
-        lblKepanjangan.setFont(new Font("Arial", Font.BOLD, 17));
-        lblKepanjangan.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblKepanjangan.setFont(
+            new Font("Arial", Font.BOLD, 17)
+        );
+
+        lblKepanjangan.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
 
         JLabel lblStudiKasus = new JLabel(
             "Sistem Antrean Pasien pada Layanan Praktik Dokter di Puskesmas Sindang"
         );
-        lblStudiKasus.setForeground(new Color(230, 250, 246));
-        lblStudiKasus.setFont(new Font("Arial", Font.PLAIN, 12));
-        lblStudiKasus.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        lblSapaanDashboard = new JLabel(getSapaanPengguna());
-        lblSapaanDashboard.setForeground(Color.WHITE);
-        lblSapaanDashboard.setFont(new Font("Arial", Font.BOLD, 19));
-        lblSapaanDashboard.setAlignmentX(Component.LEFT_ALIGNMENT);
+        lblStudiKasus.setForeground(
+            new Color(230, 250, 246)
+        );
+
+        lblStudiKasus.setFont(
+            new Font("Arial", Font.PLAIN, 12)
+        );
+
+        lblStudiKasus.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
+        lblSapaanDashboard = new JLabel(
+            getSapaanPengguna()
+        );
+
+        lblSapaanDashboard.setForeground(
+            Color.WHITE
+        );
+
+        lblSapaanDashboard.setFont(
+            new Font("Arial", Font.BOLD, 19)
+        );
+
+        lblSapaanDashboard.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
 
         JLabel lblKeterangan = new JLabel(
             "Selamat beraktivitas. Semoga pelayanan pasien hari ini berjalan lancar."
         );
-        lblKeterangan.setForeground(new Color(230, 250, 246));
-        lblKeterangan.setFont(new Font("Arial", Font.PLAIN, 12));
-        lblKeterangan.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblKeterangan.setForeground(
+            new Color(230, 250, 246)
+        );
+
+        lblKeterangan.setFont(
+            new Font("Arial", Font.PLAIN, 12)
+        );
+
+        lblKeterangan.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
 
         banner.add(lblNamaAplikasi);
+
         banner.add(Box.createVerticalStrut(1));
+
         banner.add(lblKepanjangan);
+
         banner.add(Box.createVerticalStrut(3));
+
         banner.add(lblStudiKasus);
+
         banner.add(Box.createVerticalStrut(10));
+
         banner.add(lblSapaanDashboard);
+
         banner.add(Box.createVerticalStrut(3));
+
         banner.add(lblKeterangan);
 
         isi.add(banner);
+
         isi.add(Box.createVerticalStrut(10));
 
-        // Profil Puskesmas dan alamat.
-        JPanel profil = new JPanel(new BorderLayout(8, 6));
-        profil.setBackground(Color.WHITE);
-        profil.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(220, 228, 232)),
-            BorderFactory.createEmptyBorder(11, 15, 11, 15)
-        ));
-        profil.setAlignmentX(Component.LEFT_ALIGNMENT);
-        profil.setMaximumSize(new Dimension(Integer.MAX_VALUE, 112));
+        // =================================
+        // PROFIL PUSKESMAS DAN ALAMAT
+        // =================================
 
-        JLabel lblProfilJudul = new JLabel("PROFIL PUSKESMAS SINDANG");
-        lblProfilJudul.setForeground(hijauGelap);
-        lblProfilJudul.setFont(new Font("Arial", Font.BOLD, 16));
+        JPanel profil = new JPanel(
+            new BorderLayout(8, 6)
+        );
+
+        profil.setBackground(Color.WHITE);
+
+        profil.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(220, 228, 232)
+                ),
+                BorderFactory.createEmptyBorder(
+                    11, 15, 11, 15
+                )
+            )
+        );
+
+        profil.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
+        profil.setMaximumSize(
+            new Dimension(
+                Integer.MAX_VALUE,
+                112
+            )
+        );
+
+        JLabel lblProfilJudul = new JLabel(
+            "PROFIL PUSKESMAS SINDANG"
+        );
+
+        lblProfilJudul.setForeground(
+            hijauGelap
+        );
+
+        lblProfilJudul.setFont(
+            new Font("Arial", Font.BOLD, 16)
+        );
 
         JLabel lblProfilIsi = new JLabel(
             "<html><div style='width:100%'>"
@@ -950,89 +1228,211 @@ btnKunjungan.addActionListener(e -> {
             + "Kecamatan Sindang, Kabupaten Indramayu, Jawa Barat 45221"
             + "</div></html>"
         );
-        lblProfilIsi.setForeground(teks);
-        lblProfilIsi.setFont(new Font("Arial", Font.PLAIN, 12));
 
-        profil.add(lblProfilJudul, BorderLayout.NORTH);
-        profil.add(lblProfilIsi, BorderLayout.CENTER);
+        lblProfilIsi.setForeground(teks);
+
+        lblProfilIsi.setFont(
+            new Font("Arial", Font.PLAIN, 12)
+        );
+
+        profil.add(
+            lblProfilJudul,
+            BorderLayout.NORTH
+        );
+
+        profil.add(
+            lblProfilIsi,
+            BorderLayout.CENTER
+        );
+
         isi.add(profil);
+
         isi.add(Box.createVerticalStrut(10));
 
-        JLabel lblFitur = new JLabel("INFORMASI LAYANAN SANTIK");
+        // =================================
+        // INFORMASI LAYANAN SANTIK
+        // =================================
+
+        JLabel lblFitur = new JLabel(
+            "INFORMASI LAYANAN SANTIK"
+        );
+
         lblFitur.setForeground(teks);
-        lblFitur.setFont(new Font("Arial", Font.BOLD, 16));
-        lblFitur.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblFitur.setFont(
+            new Font("Arial", Font.BOLD, 16)
+        );
+
+        lblFitur.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
         isi.add(lblFitur);
+
         isi.add(Box.createVerticalStrut(7));
 
-        // Tiga kartu berbagi lebar yang tersedia; tidak memakai lebar tetap.
-        JPanel kartuPanel = new JPanel(new GridLayout(1, 3, 10, 0));
-        kartuPanel.setBackground(latar);
-        kartuPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
-        kartuPanel.setPreferredSize(new Dimension(900, 132));
-        kartuPanel.setMinimumSize(new Dimension(0, 132));
-        kartuPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 132));
+        // Tiga kartu berbagi lebar yang tersedia.
+        JPanel kartuPanel = new JPanel(
+            new GridLayout(1, 3, 10, 0)
+        );
 
-        kartuPanel.add(buatKartuInfo(
-            "DATA PASIEN",
-            "Pencatatan dan pengelolaan informasi pasien agar data tersimpan lebih rapi dan mudah ditelusuri."
-        ));
-        kartuPanel.add(buatKartuInfo(
-            "ANTREAN PASIEN",
-            "Mendukung pengelolaan antrean pasien pada layanan praktik dokter agar alur pelayanan lebih teratur."
-        ));
-        kartuPanel.add(buatKartuInfo(
-            "AKUN & HAK AKSES",
-            "Pengelolaan akun pengguna serta pengaturan akses berdasarkan peran Admin, Petugas, dan Dokter."
-        ));
+        kartuPanel.setBackground(latar);
+
+        kartuPanel.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
+        kartuPanel.setPreferredSize(
+            new Dimension(900, 132)
+        );
+
+        kartuPanel.setMinimumSize(
+            new Dimension(0, 132)
+        );
+
+        kartuPanel.setMaximumSize(
+            new Dimension(
+                Integer.MAX_VALUE,
+                132
+            )
+        );
+
+        kartuPanel.add(
+            buatKartuInfo(
+                "DATA PASIEN",
+                "Pencatatan dan pengelolaan informasi pasien agar data tersimpan lebih rapi dan mudah ditelusuri."
+            )
+        );
+
+        kartuPanel.add(
+            buatKartuInfo(
+                "ANTREAN PASIEN",
+                "Mendukung pengelolaan antrean pasien pada layanan praktik dokter agar alur pelayanan lebih teratur."
+            )
+        );
+
+        kartuPanel.add(
+            buatKartuInfo(
+                "AKUN & HAK AKSES",
+                "Pengelolaan akun pengguna serta pengaturan akses berdasarkan peran Admin, Petugas, dan Dokter."
+            )
+        );
 
         isi.add(kartuPanel);
+
         isi.add(Box.createVerticalStrut(10));
 
-        JPanel catatan = new JPanel(new BorderLayout());
-        catatan.setBackground(new Color(232, 244, 241));
-        catatan.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(190, 220, 212)),
-            BorderFactory.createEmptyBorder(9, 13, 9, 13)
-        ));
-        catatan.setAlignmentX(Component.LEFT_ALIGNMENT);
-        catatan.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+        // =================================
+        // CATATAN DASHBOARD
+        // =================================
+
+        JPanel catatan = new JPanel(
+            new BorderLayout()
+        );
+
+        catatan.setBackground(
+            new Color(232, 244, 241)
+        );
+
+        catatan.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(190, 220, 212)
+                ),
+                BorderFactory.createEmptyBorder(
+                    9, 13, 9, 13
+                )
+            )
+        );
+
+        catatan.setAlignmentX(
+            Component.LEFT_ALIGNMENT
+        );
+
+        catatan.setMaximumSize(
+            new Dimension(
+                Integer.MAX_VALUE,
+                58
+            )
+        );
 
         JLabel lblCatatan = new JLabel(
             "<html><b>LAYANAN LEBIH TERTATA, ANTREAN LEBIH TERKELOLA</b><br>"
             + "SANTIK dikembangkan sebagai sistem pendukung administrasi antrean pasien "
             + "pada layanan praktik dokter di Puskesmas Sindang.</html>"
         );
+
         lblCatatan.setForeground(hijauGelap);
-        lblCatatan.setFont(new Font("Arial", Font.PLAIN, 12));
-        catatan.add(lblCatatan, BorderLayout.CENTER);
+
+        lblCatatan.setFont(
+            new Font("Arial", Font.PLAIN, 12)
+        );
+
+        catatan.add(
+            lblCatatan,
+            BorderLayout.CENTER
+        );
+
         isi.add(catatan);
 
+        // =================================
+        // SCROLL DASHBOARD
+        // =================================
+
         JScrollPane scroll = new JScrollPane(isi);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
+
+        scroll.setBorder(
+            BorderFactory.createEmptyBorder()
+        );
+
         scroll.setHorizontalScrollBarPolicy(
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER
         );
+
         scroll.setVerticalScrollBarPolicy(
             JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED
         );
-        scroll.getViewport().setBackground(latar);
-        scroll.getVerticalScrollBar().setUnitIncrement(14);
 
-        // Paksa lebar isi mengikuti area yang tersedia, sehingga kartu tidak
-        // melebar melewati sisi kanan dashboard.
-        scroll.getViewport().addComponentListener(new java.awt.event.ComponentAdapter() {
-            @Override
-            public void componentResized(java.awt.event.ComponentEvent e) {
-                int lebar = scroll.getViewport().getWidth();
-                if (lebar > 0) {
-                    isi.setPreferredSize(new Dimension(lebar, isi.getPreferredSize().height));
-                    isi.revalidate();
+        scroll.getViewport().setBackground(
+            latar
+        );
+
+        scroll.getVerticalScrollBar()
+            .setUnitIncrement(14);
+
+        // Paksa lebar isi mengikuti area yang tersedia
+        // agar kartu tidak melebar melewati Dashboard.
+        scroll.getViewport().addComponentListener(
+            new java.awt.event.ComponentAdapter() {
+
+                @Override
+                public void componentResized(
+                    java.awt.event.ComponentEvent e
+                ) {
+
+                    int lebar =
+                        scroll.getViewport().getWidth();
+
+                    if (lebar > 0) {
+
+                        isi.setPreferredSize(
+                            new Dimension(
+                                lebar,
+                                isi.getPreferredSize().height
+                            )
+                        );
+
+                        isi.revalidate();
+                    }
                 }
             }
-        });
+        );
 
-        dashboard.add(scroll, BorderLayout.CENTER);
+        dashboard.add(
+            scroll,
+            BorderLayout.CENTER
+        );
+
         return dashboard;
     }
 
@@ -1040,27 +1440,62 @@ btnKunjungan.addActionListener(e -> {
     // KARTU INFORMASI DASHBOARD
     // =========================================
 
-    private static JPanel buatKartuInfo(String judul, String deskripsi) {
+    private static JPanel buatKartuInfo(
+        String judul,
+        String deskripsi
+    ) {
 
-        JPanel kartu = new JPanel(new BorderLayout(6, 10));
+        JPanel kartu = new JPanel(
+            new BorderLayout(6, 10)
+        );
+
         kartu.setBackground(Color.WHITE);
-        kartu.setBorder(BorderFactory.createCompoundBorder(
-            BorderFactory.createLineBorder(new Color(215, 226, 230)),
-            BorderFactory.createEmptyBorder(11, 12, 11, 12)
-        ));
+
+        kartu.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(215, 226, 230)
+                ),
+                BorderFactory.createEmptyBorder(
+                    11, 12, 11, 12
+                )
+            )
+        );
 
         JLabel lblJudul = new JLabel(judul);
-        lblJudul.setForeground(new Color(30, 136, 120));
-        lblJudul.setFont(new Font("Arial", Font.BOLD, 14));
+
+        lblJudul.setForeground(
+            new Color(30, 136, 120)
+        );
+
+        lblJudul.setFont(
+            new Font("Arial", Font.BOLD, 14)
+        );
 
         JLabel lblDeskripsi = new JLabel(
-            "<html><div style='width:100%'>" + deskripsi + "</div></html>"
+            "<html><div style='width:100%'>"
+            + deskripsi
+            + "</div></html>"
         );
-        lblDeskripsi.setForeground(new Color(65, 75, 80));
-        lblDeskripsi.setFont(new Font("Arial", Font.PLAIN, 11));
 
-        kartu.add(lblJudul, BorderLayout.NORTH);
-        kartu.add(lblDeskripsi, BorderLayout.CENTER);
+        lblDeskripsi.setForeground(
+            new Color(65, 75, 80)
+        );
+
+        lblDeskripsi.setFont(
+            new Font("Arial", Font.PLAIN, 11)
+        );
+
+        kartu.add(
+            lblJudul,
+            BorderLayout.NORTH
+        );
+
+        kartu.add(
+            lblDeskripsi,
+            BorderLayout.CENTER
+        );
+
         return kartu;
     }
 
@@ -1071,48 +1506,79 @@ btnKunjungan.addActionListener(e -> {
     private static String getSapaanPengguna() {
 
         String role = getRole();
-        String nama = ambilDataPengguna("nama_lengkap");
+
+        String nama = ambilDataPengguna(
+            "nama_lengkap"
+        );
 
         if (nama.isEmpty()) {
+
             nama = ambilDataPengguna("nama");
         }
+
         if (nama.isEmpty()) {
+
             nama = ambilDataPengguna("username");
         }
+
         if (nama.isEmpty()) {
+
             nama = "Pengguna SANTIK";
         }
 
         if ("ADMIN".equals(role)) {
+
             return "Selamat Datang, Admin " + nama;
-        } else if ("PETUGAS".equals(role)
-        || "PETUGAS KLINIK".equals(role)) {
-            return "Selamat Datang, Petugas Klinik " + nama;
+
+        } else if (
+            "PETUGAS".equals(role)
+            || "PETUGAS KLINIK".equals(role)
+        ) {
+
+            return "Selamat Datang, Petugas Klinik "
+                + nama;
+
         } else if ("DOKTER".equals(role)) {
+
             String namaDokter = nama.trim();
-            if (!namaDokter.toLowerCase().startsWith("dr.")) {
+
+            if (!namaDokter.toLowerCase()
+                .startsWith("dr.")) {
+
                 namaDokter = "dr. " + namaDokter;
             }
+
             return "Selamat Datang, " + namaDokter;
         }
 
         return "Selamat Datang, " + nama;
     }
 
-    // Membaca nilai dari JsonObject dengan aman.
-    private static String ambilDataPengguna(String key) {
+    // =========================================
+    // MEMBACA DATA PENGGUNA DENGAN AMAN
+    // =========================================
+
+    private static String ambilDataPengguna(
+        String key
+    ) {
 
         if (penggunaLogin == null
             || !penggunaLogin.has(key)
             || penggunaLogin.get(key).isJsonNull()) {
+
             return "";
         }
 
         try {
-            return penggunaLogin.get(key).getAsString().trim();
+
+            return penggunaLogin
+                .get(key)
+                .getAsString()
+                .trim();
+
         } catch (Exception ex) {
+
             return "";
         }
     }
-
 }

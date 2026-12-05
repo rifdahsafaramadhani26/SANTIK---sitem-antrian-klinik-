@@ -1,3 +1,4 @@
+
 package com.klinik.antrian.api;
 
 import java.io.IOException;
@@ -36,21 +37,13 @@ public class AuthApi {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
-            // ==========================================
-// HTTP CLIENT BERSAMA UNTUK SEMUA API
-// ==========================================
+    // ==========================================
+    // HTTP CLIENT BERSAMA UNTUK SEMUA API
+    // ==========================================
 
-public static HttpClient getSharedClient() {
-    return client;
-}
-
-            // ==========================================
-// HTTP CLIENT BERSAMA UNTUK SEMUA API
-// ==========================================
-
-public static HttpClient getSharedClient() {
-    return client;
-}
+    public static HttpClient getSharedClient() {
+        return client;
+    }
 
     private static final Gson gson = new Gson();
 
@@ -85,16 +78,16 @@ public static HttpClient getSharedClient() {
     // LOGOUT
     // ==========================================
 
-   public JsonObject logout()
-    throws IOException, InterruptedException {
+    public JsonObject logout()
+        throws IOException, InterruptedException {
 
-    try {
-        return getJson("logout");
-    } finally {
-        // Hapus cookie session setelah logout
-        cookieManager.getCookieStore().removeAll();
+        try {
+            return getJson("logout");
+        } finally {
+            // Hapus cookie session setelah logout
+            cookieManager.getCookieStore().removeAll();
+        }
     }
-}
 
     // ==========================================
     // DAFTAR AKUN

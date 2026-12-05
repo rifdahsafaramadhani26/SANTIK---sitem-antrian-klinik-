@@ -1,4 +1,3 @@
-
 <?php
 
 header("Content-Type: application/json; charset=UTF-8");
@@ -195,9 +194,13 @@ if ($action === "login") {
             p.nama_lengkap,
             p.aktif,
             r.nama_role,
-            r.aktif AS role_aktif
+            r.aktif AS role_aktif,
+            ps.id_pasien
         FROM pengguna p
-        JOIN role r ON p.id_role = r.id_role
+        JOIN role r
+            ON p.id_role = r.id_role
+        LEFT JOIN pasien ps
+            ON ps.id_pengguna = p.id_pengguna
         WHERE p.username = ?
         LIMIT 1
     ");

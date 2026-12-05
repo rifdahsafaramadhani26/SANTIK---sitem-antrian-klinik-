@@ -296,69 +296,59 @@ public class LoginView extends JPanel {
                     // LOGIN BERHASIL
                     // =================================
 
-                    if (response.get("success").getAsBoolean()) {
+                    
+if (response.get("success").getAsBoolean()) {
 
-                        // AMBIL DATA PENGGUNA
-                        // DARI RESPONSE PHP
+    // PERIKSA CALLBACK
+    if (onLoginSuccess == null) {
+        lblPesan.setForeground(Color.RED);
+        lblPesan.setText(
+            "Callback login tidak tersedia."
+        );
+        return;
+    }
 
-                        if (!response.has("data")
-                            || response.get("data").isJsonNull()
-                            || !response.get("data").isJsonObject()) {
+    // PERIKSA DATA PENGGUNA
+    if (!response.has("data")
+        || response.get("data").isJsonNull()
+        || !response.get("data").isJsonObject()) {
 
-                            lblPesan.setForeground(Color.RED);
+        lblPesan.setForeground(Color.RED);
+        lblPesan.setText(
+            "Data pengguna tidak ditemukan."
+        );
+        return;
+    }
 
-                            lblPesan.setText(
-                                "Data pengguna tidak ditemukan."
-                            );
+    JsonObject user =
+        response.getAsJsonObject("data");
 
-                            return;
-                        }
+    // PERIKSA ROLE
+    if (!user.has("nama_role")
+        || user.get("nama_role").isJsonNull()
+        || user.get("nama_role").getAsString()
+            .trim().isEmpty()) {
 
-                        JsonObject user =
-                            response.getAsJsonObject("data");
+        lblPesan.setForeground(Color.RED);
+        lblPesan.setText(
+            "Informasi role pengguna tidak ditemukan."
+        );
+        return;
+    }
 
-                        // PERIKSA INFORMASI ROLE
+    // KIRIM DATA PENGGUNA SATU KALI
+    onLoginSuccess.accept(user);
 
-                        if (!user.has("nama_role")
-                            || user.get("nama_role").isJsonNull()
-                            || user.get("nama_role").getAsString().trim().isEmpty()) {
+    // TAMPILKAN PESAN BERHASIL
+    JOptionPane.showMessageDialog(
+        LoginView.this,
+        "Login berhasil. Selamat datang!",
+        "Berhasil",
+        JOptionPane.INFORMATION_MESSAGE
+    );
 
-                            lblPesan.setForeground(Color.RED);
+} else {
 
-                            lblPesan.setText(
-                                "Informasi role pengguna tidak ditemukan."
-                            );
-
-                            return;
-                        }
-
-                        // PERIKSA CALLBACK
-
-                        if (onLoginSuccess == null) {
-
-                            lblPesan.setForeground(Color.RED);
-
-                            lblPesan.setText(
-                                "Callback login tidak tersedia."
-                            );
-
-                            return;
-                        }
-
-                        // TAMPILKAN PESAN BERHASIL
-
-                        JOptionPane.showMessageDialog(
-                            LoginView.this,
-                            "Login berhasil. Selamat datang!",
-                            "Berhasil",
-                            JOptionPane.INFORMATION_MESSAGE
-                        );
-
-                        // KIRIM DATA PENGGUNA KE MAIN.JAVA
-
-                        onLoginSuccess.accept(user);
-
-                    } else {
 
                         // =================================
                         // LOGIN GAGAL

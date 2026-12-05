@@ -4,6 +4,8 @@ import com.klinik.antrian.view.poli.PoliView;
 import com.klinik.antrian.controller.PoliController;
 import com.klinik.antrian.view.jadwal_praktik.JadwalPraktikView;
 import com.klinik.antrian.controller.JadwalPraktikController;
+import com.klinik.antrian.view.kunjungan.KunjunganView;
+import com.klinik.antrian.controller.KunjunganController;
 
 import javax.swing.*;
 import java.awt.*;
@@ -36,7 +38,9 @@ public class Main {
     private static DokterView dokterView;
     private static PoliView poliView;
     private static JadwalPraktikView jadwalPraktikView;
-private static JButton btnJadwalPraktik;
+    private static JButton btnJadwalPraktik;
+    private static KunjunganView kunjunganView;
+    private static JButton btnKunjungan;
 
     private static JsonObject penggunaLogin;
     // Label sapaan Dashboard yang diperbarui setiap kali pengguna login.
@@ -94,6 +98,11 @@ private static JButton btnJadwalPraktik;
                 }
 
                 penggunaLogin = user;
+
+                // Kirim identitas pengguna ke Modul 4
+if (kunjunganView != null) {
+    kunjunganView.setPenggunaLogin(user);
+}
 
                 // Perbarui sapaan Dashboard sesuai akun yang baru login.
                 if (lblSapaanDashboard != null) {
@@ -186,6 +195,10 @@ private static boolean isDokter() {
     return "DOKTER".equals(getRole());
 }
 
+private static boolean isPasien() {
+    return "PASIEN".equals(getRole());
+}
+
 
     // =========================================
     // TERAPKAN HAK AKSES MENU
@@ -201,6 +214,7 @@ private static boolean isDokter() {
     menu.remove(btnDokter);
     menu.remove(btnPoli);
     menu.remove(btnJadwalPraktik);
+    menu.remove(btnKunjungan);
     menu.remove(btnPengguna);
     menu.remove(btnHakAkses);
 
@@ -222,10 +236,16 @@ private static boolean isDokter() {
         menu.add(btnJadwalPraktik, 4);
     }
 
+    // Modul 4: Admin dan Petugas dapat mengakses pendaftaran kunjungan.
+    if (isPetugas()) {
+    menu.add(btnKunjungan, menu.getComponentCount() - 1);
+}
+
     // Hak akses CRUD Data Dokter
-    if (dokterView != null) {
-        dokterView.aturHakAkses(isAdmin());
-    }
+   // Hak akses CRUD Data Dokter
+if (dokterView != null) {
+    dokterView.aturHakAkses(isAdmin());
+}
 
     menu.revalidate();
     menu.repaint();
@@ -326,6 +346,7 @@ private static boolean isDokter() {
         btnDokter = new JButton("Data Dokter");
         btnPoli = new JButton("Kelola Data Poli");
         btnJadwalPraktik = new JButton("Jadwal Praktik");
+        btnKunjungan = new JButton("Pendaftaran Kunjungan");
         btnAntrian = new JButton("Antrian");
         btnPengguna = new JButton("Manajemen Akun");
         btnHakAkses = new JButton("Kelola Hak Akses");
@@ -389,6 +410,13 @@ jadwalPraktikView = new JadwalPraktikView();
 
 JadwalPraktikController jadwalController =
     new JadwalPraktikController(jadwalPraktikView);
+
+// =================================
+// HALAMAN MODUL 4 - KUNJUNGAN
+// =================================
+kunjunganView = new KunjunganView();
+KunjunganController kunjunganController =
+    new KunjunganController(kunjunganView);
 
         // =================================
         // HALAMAN ANTRIAN
@@ -459,6 +487,11 @@ panelKonten.add(
     jadwalPraktikView,
     "JADWAL_PRAKTIK"
 );
+
+panelKonten.add(
+    kunjunganView,
+    "KUNJUNGAN"
+);
         panelKonten.add(
             antrian,
             "ANTRIAN"
@@ -510,16 +543,16 @@ btnDokter.addActionListener(e -> {
     }
 
     // Atur hak akses berdasarkan role
-    dokterView.aturHakAkses(isAdmin());
+dokterView.aturHakAkses(isAdmin());
 
-    // Muat data dokter
-    dokterView.muatDataDokter("");
+// Muat data dokter
+dokterView.muatDataDokter("");
 
-    // Tampilkan halaman Data Dokter
-    layoutKonten.show(
-        panelKonten,
-        "DOKTER"
-    );
+// Tampilkan halaman Data Dokter
+layoutKonten.show(
+    panelKonten,
+    "DOKTER"
+);
 });
 
 
@@ -572,6 +605,37 @@ btnJadwalPraktik.addActionListener(e -> {
     );
 });
 
+
+        // =================================
+        // EVENT PENDAFTARAN KUNJUNGAN - MODUL 4
+        // =================================
+        
+btnKunjungan.addActionListener(e -> {
+
+    if (!isPetugas()) {
+        JOptionPane.showMessageDialog(
+            frame,
+            "Anda tidak memiliki hak akses.",
+            "Akses Ditolak",
+            JOptionPane.WARNING_MESSAGE
+        );
+        return;
+    }
+
+    layoutKonten.show(
+        panelKonten,
+        "KUNJUNGAN"
+    );
+
+    if (isPasien()) {
+        kunjunganView.aksiRiwayat();
+    }
+});
+
+
+        // =================================
+        // EVENT DATA PASIEN
+        // =================================
 
         btnPasien.addActionListener(e -> {
 
@@ -689,6 +753,11 @@ btnJadwalPraktik.addActionListener(e -> {
 
                             // Hapus data pengguna
                             penggunaLogin = null;
+
+                            // Bersihkan identitas dan riwayat yang tampil di Modul 4.
+                            if (kunjunganView != null) {
+                                kunjunganView.setPenggunaLogin(null);
+                            }
 
                             // Reset sapaan ketika pengguna logout.
                             if (lblSapaanDashboard != null) {

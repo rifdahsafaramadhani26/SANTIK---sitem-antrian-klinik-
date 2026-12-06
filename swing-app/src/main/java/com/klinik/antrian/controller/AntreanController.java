@@ -1,6 +1,8 @@
+
 package com.klinik.antrian.controller;
 
 import com.klinik.antrian.api.AntreanApi;
+import com.klinik.antrian.realtime.AntreanWebSocketClient;
 import com.klinik.antrian.model.Antrean;
 import com.klinik.antrian.view.antrean.AntreanView;
 
@@ -21,10 +23,28 @@ import java.util.function.Consumer;
 
 public class AntreanController {
 
+    // =====================================
+    // VIEW DAN API
+    // =====================================
+
     private final AntreanView view;
 
     private final AntreanApi api =
         new AntreanApi();
+
+    // =====================================
+    // WEBSOCKET CLIENT
+    // =====================================
+
+    private AntreanWebSocketClient webSocketClient;
+
+    private boolean refreshRealtimePending = false;
+
+    // =====================================
+    // HAK AKSES PENGGUNA
+    // =====================================
+
+    private boolean bolehAksesModulAntrean = false;
 
     // =====================================
     // CONSTRUCTOR
@@ -46,18 +66,13 @@ public class AntreanController {
 
         // EVENT FILTER HARI INI
         view.getBtnHariIni().addActionListener(e ->
-            SwingUtilities.invokeLater(
-                this::muatData
-            )
+            SwingUtilities.invokeLater(this::muatData)
         );
 
         // EVENT FILTER SEMUA TANGGAL
-        view.getBtnSemuaTanggal()
-            .addActionListener(e ->
-                SwingUtilities.invokeLater(
-                    this::muatData
-                )
-            );
+        view.getBtnSemuaTanggal().addActionListener(e ->
+            SwingUtilities.invokeLater(this::muatData)
+        );
 
         // EVENT ENTER PADA INPUT TANGGAL
         view.getTxtTanggal().addActionListener(e ->
@@ -75,22 +90,22 @@ public class AntreanController {
         );
 
         // EVENT PANGGIL ULANG
-        view.getBtnPanggilUlang()
-            .addActionListener(e ->
-                aksiPanggilUlang()
-            );
+        view.getBtnPanggilUlang().addActionListener(e ->
+            aksiPanggilUlang()
+        );
 
         // EVENT TIDAK HADIR
-        view.getBtnTidakHadir()
-            .addActionListener(e ->
-                aksiTidakHadir()
-            );
+        view.getBtnTidakHadir().addActionListener(e ->
+            aksiTidakHadir()
+        );
 
         // EVENT BATALKAN ANTREAN
-        view.getBtnBatalkan()
-            .addActionListener(e ->
-                aksiBatalkan()
-            );
+        view.getBtnBatalkan().addActionListener(e ->
+            aksiBatalkan()
+        );
+
+        // WebSocket tidak langsung dihubungkan.
+        // Tunggu sampai role pengguna diketahui.
     }
 
     // =====================================
@@ -101,15 +116,154 @@ public class AntreanController {
 
         String namaRole = role == null
             ? ""
-            : role.trim().toUpperCase(
-                Locale.ROOT
-            );
+            : role.trim().toUpperCase(Locale.ROOT);
+
+        boolean bolehAkses =
+            "ADMIN".equals(namaRole) ||
+            "PETUGAS".equals(namaRole) ||
+            "PETUGAS KLINIK".equals(namaRole);
 
         boolean bolehKelola =
             "PETUGAS".equals(namaRole) ||
             "PETUGAS KLINIK".equals(namaRole);
 
+        bolehAksesModulAntrean = bolehAkses;
+
+        // Mengatur tombol sesuai hak akses.
         view.aturHakAkses(bolehKelola);
+
+        if (bolehAksesModulAntrean) {
+
+            // WebSocket hanya untuk pengguna
+            // yang diizinkan mengakses Modul Antrean.
+
+            hubungkanWebSocket();
+
+        } else {
+
+            // Dokter tidak memuat data Antrean.
+            refreshRealtimePending = false;
+        }
+    }
+
+    // =====================================
+    // KONEKSI WEBSOCKET SANTIK
+    // =====================================
+
+    private void hubungkanWebSocket() {
+
+        if (!bolehAksesModulAntrean) {
+            return;
+        }
+
+        if (webSocketClient != null) {
+
+            if (!webSocketClient.isClosed()) {
+                return;
+            }
+
+            webSocketClient = null;
+        }
+
+        try {
+
+            webSocketClient =
+                new AntreanWebSocketClient(() ->
+
+                    SwingUtilities.invokeLater(
+                        this::prosesPembaruanRealtime
+                    )
+                );
+
+            webSocketClient.connect();
+
+            System.out.println(
+                "WebSocket antrean berhasil dimulai."
+            );
+
+        } catch (Exception e) {
+
+            System.err.println(
+                "Gagal menghubungkan WebSocket antrean: "
+                + e.getMessage()
+            );
+        }
+    }
+
+    // =====================================
+    // MENERIMA PEMBARUAN REALTIME
+    // =====================================
+
+    private void prosesPembaruanRealtime() {
+
+        if (!bolehAksesModulAntrean) {
+            return;
+        }
+
+        if (view.isSedangMemuat()) {
+
+            refreshRealtimePending = true;
+
+            return;
+        }
+
+        System.out.println(
+            "Pembaruan antrean diterima."
+        );
+
+        muatData();
+    }
+
+    // =====================================
+    // REFRESH TERTUNDA
+    // =====================================
+
+    private void prosesRefreshRealtimePending() {
+
+        if (
+            !bolehAksesModulAntrean ||
+            !refreshRealtimePending ||
+            view.isSedangMemuat()
+        ) {
+
+            return;
+        }
+
+        refreshRealtimePending = false;
+
+        muatData();
+    }
+
+    // =====================================
+    // MENGIRIM NOTIFIKASI PEMBARUAN
+    // =====================================
+
+    private void kirimNotifikasiPembaruanAntrean() {
+
+        if (!bolehAksesModulAntrean) {
+            return;
+        }
+
+        if (webSocketClient == null) {
+
+            System.err.println(
+                "WebSocket Client belum tersedia."
+            );
+
+            return;
+        }
+
+        if (!webSocketClient.isOpen()) {
+
+            System.err.println(
+                "WebSocket belum terhubung. "
+                + "Notifikasi tidak terkirim."
+            );
+
+            return;
+        }
+
+        webSocketClient.kirimNotifikasiPembaruanAntrean();
     }
 
     // =====================================
@@ -117,6 +271,10 @@ public class AntreanController {
     // =====================================
 
     public void muatAwal() {
+
+        if (!bolehAksesModulAntrean) {
+            return;
+        }
 
         muatData(true);
     }
@@ -127,10 +285,18 @@ public class AntreanController {
 
     public void muatData() {
 
+        if (!bolehAksesModulAntrean) {
+            return;
+        }
+
         muatData(false);
     }
 
     private void muatData(boolean muatPoli) {
+
+        if (!bolehAksesModulAntrean) {
+            return;
+        }
 
         if (view.isSedangMemuat()) {
             return;
@@ -140,15 +306,13 @@ public class AntreanController {
 
         int idPoli = view.getIdPoli();
 
-        // Validasi format tanggal.
+        // VALIDASI FORMAT TANGGAL
+
         if (!tanggal.isEmpty()) {
 
             try {
 
-                if (!tanggal.matches(
-                    "\\d{4}-\\d{2}-\\d{2}"
-                )) {
-
+                if (!tanggal.matches("\\d{4}-\\d{2}-\\d{2}")) {
                     throw new IllegalArgumentException();
                 }
 
@@ -158,8 +322,7 @@ public class AntreanController {
 
                 view.tampilkanError(
                     new RuntimeException(
-                        "Format tanggal harus "
-                        + "YYYY-MM-DD."
+                        "Format tanggal harus YYYY-MM-DD."
                     )
                 );
 
@@ -193,14 +356,10 @@ public class AntreanController {
                     );
 
                 List<Antrean> antrean =
-                    konversiData(
-                        responseAntrean
-                    );
+                    konversiData(responseAntrean);
 
                 List<Antrean> calon =
-                    konversiData(
-                        responseCalon
-                    );
+                    konversiData(responseCalon);
 
                 return new DataAntrean(
                     dataPoli,
@@ -233,9 +392,7 @@ public class AntreanController {
     // KONVERSI RESPONSE JSON
     // =====================================
 
-    private JsonArray ambilArray(
-        JsonObject response
-    ) {
+    private JsonArray ambilArray(JsonObject response) {
 
         if (
             response == null ||
@@ -244,31 +401,25 @@ public class AntreanController {
         ) {
 
             throw new RuntimeException(
-                "Format data API antrean "
-                + "tidak valid."
+                "Format data API antrean tidak valid."
             );
         }
 
         return response.getAsJsonArray("data");
     }
 
-    private List<Antrean> konversiData(
-        JsonObject response
-    ) {
+    private List<Antrean> konversiData(JsonObject response) {
 
-        List<Antrean> hasil =
-            new ArrayList<>();
+        List<Antrean> hasil = new ArrayList<>();
 
-        JsonArray data =
-            ambilArray(response);
+        JsonArray data = ambilArray(response);
 
         for (JsonElement item : data) {
 
             if (!item.isJsonObject()) {
 
                 throw new RuntimeException(
-                    "Format item antrean "
-                    + "tidak valid."
+                    "Format item antrean tidak valid."
                 );
             }
 
@@ -288,7 +439,10 @@ public class AntreanController {
 
     private boolean bolehMelakukanAksi() {
 
-        if (view.isSedangMemuat()) {
+        if (
+            !bolehAksesModulAntrean ||
+            view.isSedangMemuat()
+        ) {
 
             return false;
         }
@@ -296,8 +450,7 @@ public class AntreanController {
         if (!view.isBolehKelola()) {
 
             view.tampilkanPesan(
-                "Hanya petugas yang boleh "
-                + "mengelola antrean."
+                "Hanya petugas yang boleh mengelola antrean."
             );
 
             return false;
@@ -316,8 +469,7 @@ public class AntreanController {
             return;
         }
 
-        Antrean calon =
-            view.getCalonTerpilih();
+        Antrean calon = view.getCalonTerpilih();
 
         if (calon == null) {
 
@@ -329,8 +481,7 @@ public class AntreanController {
         }
 
         boolean konfirmasi = view.konfirmasi(
-            "Buat nomor antrean untuk "
-            + "kunjungan "
+            "Buat nomor antrean untuk kunjungan "
             + calon.getIdKunjungan()
             + "?\n\nPoli: "
             + calon.getNamaPoli()
@@ -352,8 +503,7 @@ public class AntreanController {
 
             response -> {
 
-                String pesan =
-                    ambilPesan(response);
+                String pesan = ambilPesan(response);
 
                 if (
                     response.has("data") &&
@@ -361,25 +511,25 @@ public class AntreanController {
                 ) {
 
                     JsonObject data =
-                        response.getAsJsonObject(
-                            "data"
-                        );
+                        response.getAsJsonObject("data");
 
                     if (
                         data.has("nomor_antrean") &&
-                        !data.get("nomor_antrean")
-                            .isJsonNull()
+                        !data.get("nomor_antrean").isJsonNull()
                     ) {
 
                         pesan +=
                             "\n\nNomor antrean: "
-                            + data.get("nomor_antrean")
-                                .getAsString();
+                            + data.get("nomor_antrean").getAsString();
                     }
                 }
 
                 view.tampilkanPesan(pesan);
 
+                // BROADCAST KE CLIENT LAIN
+                kirimNotifikasiPembaruanAntrean();
+
+                // REFRESH DATA LOKAL
                 muatData();
             }
         );
@@ -395,8 +545,7 @@ public class AntreanController {
             return;
         }
 
-        Antrean antrean =
-            ambilAntreanTerpilih();
+        Antrean antrean = ambilAntreanTerpilih();
 
         if (antrean == null) {
             return;
@@ -413,8 +562,7 @@ public class AntreanController {
 
         if (!view.konfirmasi(
             "Panggil pasien dengan nomor antrean "
-            + antrean.getNomorAntrean()
-            + "?"
+            + antrean.getNomorAntrean() + "?"
         )) {
 
             return;
@@ -440,8 +588,7 @@ public class AntreanController {
             return;
         }
 
-        Antrean antrean =
-            ambilAntreanTerpilih();
+        Antrean antrean = ambilAntreanTerpilih();
 
         if (antrean == null) {
             return;
@@ -458,8 +605,7 @@ public class AntreanController {
 
         if (!view.konfirmasi(
             "Panggil ulang pasien dengan nomor "
-            + antrean.getNomorAntrean()
-            + "?"
+            + antrean.getNomorAntrean() + "?"
         )) {
 
             return;
@@ -485,8 +631,7 @@ public class AntreanController {
             return;
         }
 
-        Antrean antrean =
-            ambilAntreanTerpilih();
+        Antrean antrean = ambilAntreanTerpilih();
 
         if (antrean == null) {
             return;
@@ -495,8 +640,7 @@ public class AntreanController {
         if (!antrean.isDipanggil()) {
 
             view.tampilkanPesan(
-                "Pasien harus dipanggil "
-                + "terlebih dahulu."
+                "Pasien harus dipanggil terlebih dahulu."
             );
 
             return;
@@ -512,11 +656,9 @@ public class AntreanController {
         }
 
         String catatan = view.mintaCatatan(
-            "Masukkan catatan ketidakhadiran "
-            + "(opsional):"
+            "Masukkan catatan ketidakhadiran (opsional):"
         );
 
-        // Jika pengguna menekan Cancel.
         if (catatan == null) {
             return;
         }
@@ -542,8 +684,7 @@ public class AntreanController {
             return;
         }
 
-        Antrean antrean =
-            ambilAntreanTerpilih();
+        Antrean antrean = ambilAntreanTerpilih();
 
         if (antrean == null) {
             return;
@@ -562,11 +703,9 @@ public class AntreanController {
         }
 
         boolean konfirmasi = view.konfirmasi(
-            "Apakah kamu yakin ingin membatalkan "
-            + "antrean "
+            "Apakah kamu yakin ingin membatalkan antrean "
             + antrean.getNomorAntrean()
-            + "?\n\n"
-            + "Status kunjungan terkait juga "
+            + "?\n\nStatus kunjungan terkait juga "
             + "akan menjadi Dibatalkan."
         );
 
@@ -575,8 +714,7 @@ public class AntreanController {
         }
 
         String catatan = view.mintaCatatan(
-            "Masukkan alasan pembatalan "
-            + "(opsional):"
+            "Masukkan alasan pembatalan (opsional):"
         );
 
         if (catatan == null) {
@@ -600,8 +738,7 @@ public class AntreanController {
 
     private Antrean ambilAntreanTerpilih() {
 
-        Antrean antrean =
-            view.getAntreanTerpilih();
+        Antrean antrean = view.getAntreanTerpilih();
 
         if (antrean == null) {
 
@@ -617,9 +754,7 @@ public class AntreanController {
     // MENGAMBIL PESAN RESPONSE API
     // =====================================
 
-    private String ambilPesan(
-        JsonObject response
-    ) {
+    private String ambilPesan(JsonObject response) {
 
         if (
             response != null &&
@@ -627,8 +762,7 @@ public class AntreanController {
             !response.get("message").isJsonNull()
         ) {
 
-            return response.get("message")
-                .getAsString();
+            return response.get("message").getAsString();
         }
 
         return "Proses berhasil.";
@@ -638,14 +772,16 @@ public class AntreanController {
     // REFRESH SETELAH AKSI BERHASIL
     // =====================================
 
-    private void setelahAksiBerhasil(
-        JsonObject response
-    ) {
+    private void setelahAksiBerhasil(JsonObject response) {
 
         view.tampilkanPesan(
             ambilPesan(response)
         );
 
+        // KIRIM BROADCAST KE SEMUA CLIENT
+        kirimNotifikasiPembaruanAntrean();
+
+        // REFRESH DATA CLIENT SENDIRI
         muatData();
     }
 
@@ -658,7 +794,10 @@ public class AntreanController {
         Consumer<T> ketikaBerhasil
     ) {
 
-        if (view.isSedangMemuat()) {
+        if (
+            !bolehAksesModulAntrean ||
+            view.isSedangMemuat()
+        ) {
             return;
         }
 
@@ -668,8 +807,7 @@ public class AntreanController {
             new SwingWorker<T, Void>() {
 
                 @Override
-                protected T doInBackground()
-                    throws Exception {
+                protected T doInBackground() throws Exception {
 
                     return pekerjaan.call();
                 }
@@ -677,11 +815,20 @@ public class AntreanController {
                 @Override
                 protected void done() {
 
-                    T hasil;
-
                     try {
 
-                        hasil = get();
+                        T hasil = get();
+
+                        view.setSedangMemuat(false);
+
+                        try {
+
+                            ketikaBerhasil.accept(hasil);
+
+                        } catch (Exception e) {
+
+                            view.tampilkanError(e);
+                        }
 
                     } catch (InterruptedException e) {
 
@@ -696,18 +843,13 @@ public class AntreanController {
                             )
                         );
 
-                        return;
-
                     } catch (ExecutionException e) {
 
                         view.setSedangMemuat(false);
 
-                        Throwable penyebab =
-                            e.getCause();
+                        Throwable penyebab = e.getCause();
 
-                        if (
-                            penyebab instanceof Exception
-                        ) {
+                        if (penyebab instanceof Exception) {
 
                             view.tampilkanError(
                                 (Exception) penyebab
@@ -723,18 +865,9 @@ public class AntreanController {
                             );
                         }
 
-                        return;
-                    }
+                    } finally {
 
-                    view.setSedangMemuat(false);
-
-                    try {
-
-                        ketikaBerhasil.accept(hasil);
-
-                    } catch (Exception e) {
-
-                        view.tampilkanError(e);
+                        prosesRefreshRealtimePending();
                     }
                 }
             };

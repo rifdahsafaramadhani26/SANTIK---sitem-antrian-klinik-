@@ -597,16 +597,23 @@ public class KunjunganView extends JPanel {
                 "Minggu"
             };
 
-            if (!jadwalDipilih.get("hari")
-                .getAsString()
-                .equalsIgnoreCase(
-                    namaHari[hari.getValue() - 1]
-                )) {
+            
+String hariPraktik = jadwalDipilih
+    .get("hari")
+    .getAsString()
+    .trim();
 
-                throw new IllegalArgumentException(
-                    "Tanggal tidak sesuai hari praktik dokter."
-                );
-            }
+String hariKunjungan =
+    namaHari[hari.getValue() - 1];
+
+if (!hariPraktik.equalsIgnoreCase(hariKunjungan)) {
+
+    throw new IllegalArgumentException(
+        "Tanggal tidak sesuai hari praktik dokter. "
+        + "Hari yang dipilih: " + hariKunjungan
+        + ", hari praktik: " + hariPraktik
+    );
+}
 
             JsonObject hasil = api.daftarKunjungan(
                 idPasienTerpilih,

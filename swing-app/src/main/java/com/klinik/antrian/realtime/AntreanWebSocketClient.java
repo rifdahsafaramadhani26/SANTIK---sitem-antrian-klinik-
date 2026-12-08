@@ -171,17 +171,21 @@ public class AntreanWebSocketClient
     // KONEKSI TERPUTUS
     // =====================================
 
-    @Override
-    public void onClose(
-        int code,
-        String reason,
-        boolean remote
-    ) {
+  @Override
+public void onClose(
+    int code,
+    String reason,
+    boolean remote
+) {
 
-        System.out.println(
-            "Koneksi WebSocket terputus."
-        );
-    }
+    System.out.println(
+        "Koneksi WebSocket terputus."
+    );
+
+    System.out.println("Kode: " + code);
+    System.out.println("Alasan: " + reason);
+    System.out.println("Ditutup oleh remote: " + remote);
+}
 
     // =====================================
     // ERROR

@@ -19,6 +19,10 @@ public class AntreanView extends JPanel {
 
     private static final long serialVersionUID = 1L;
 
+    // =====================================
+    // WARNA TAMPILAN
+    // =====================================
+
     private static final Color HIJAU =
         new Color(25, 127, 115);
 
@@ -36,6 +40,10 @@ public class AntreanView extends JPanel {
 
     private static final Color ABU =
         new Color(100, 116, 139);
+
+    // =====================================
+    // KOMPONEN FILTER
+    // =====================================
 
     private final JTextField txtTanggal =
         new JTextField(tanggalHariIni(), 10);
@@ -55,6 +63,10 @@ public class AntreanView extends JPanel {
     private final JButton btnRefresh =
         buatTombol("Refresh", HIJAU);
 
+    // =====================================
+    // TOMBOL PENGELOLAAN ANTREAN
+    // =====================================
+
     private final JButton btnBuat =
         buatTombol("Buat Nomor Antrean", HIJAU);
 
@@ -69,6 +81,10 @@ public class AntreanView extends JPanel {
 
     private final JButton btnBatalkan =
         buatTombol("Batalkan Antrean", MERAH);
+
+    // =====================================
+    // LABEL RINGKASAN ANTREAN
+    // =====================================
 
     private final JLabel lblTotal =
         buatLabelAngka(HIJAU);
@@ -90,6 +106,10 @@ public class AntreanView extends JPanel {
 
     private final JLabel lblInformasi =
         new JLabel("Silakan muat data antrean.");
+
+    // =====================================
+    // MODEL TABEL
+    // =====================================
 
     private final DefaultTableModel modelAntrean =
         buatModel(new String[] {
@@ -143,6 +163,9 @@ public class AntreanView extends JPanel {
     private boolean bolehKelola = false;
     private boolean sedangMemuat = false;
 
+    // =====================================
+    // CONSTRUCTOR
+    // =====================================
 
     public AntreanView() {
 
@@ -204,6 +227,10 @@ public class AntreanView extends JPanel {
         aturHakAkses(false);
     }
 
+    // =====================================
+    // PANEL ATAS
+    // =====================================
+
     private JPanel buatPanelAtas() {
 
         JPanel panel = new JPanel(
@@ -227,11 +254,7 @@ public class AntreanView extends JPanel {
         );
 
         judul.setFont(
-            new Font(
-                "SansSerif",
-                Font.BOLD,
-                22
-            )
+            new Font("SansSerif", Font.BOLD, 22)
         );
 
         judul.setForeground(Color.WHITE);
@@ -243,11 +266,7 @@ public class AntreanView extends JPanel {
         subJudul.setForeground(Color.WHITE);
 
         subJudul.setFont(
-            new Font(
-                "SansSerif",
-                Font.PLAIN,
-                13
-            )
+            new Font("SansSerif", Font.PLAIN, 13)
         );
 
         header.add(judul);
@@ -268,6 +287,9 @@ public class AntreanView extends JPanel {
         return panel;
     }
 
+    // =====================================
+    // PANEL RINGKASAN
+    // =====================================
 
     private JPanel buatPanelRingkasan() {
 
@@ -278,28 +300,23 @@ public class AntreanView extends JPanel {
         panel.setOpaque(false);
 
         panel.add(buatKartu(
-            "Total Antrean",
-            lblTotal
+            "Total Antrean", lblTotal
         ));
 
         panel.add(buatKartu(
-            "Menunggu",
-            lblMenunggu
+            "Menunggu", lblMenunggu
         ));
 
         panel.add(buatKartu(
-            "Dipanggil",
-            lblDipanggil
+            "Dipanggil", lblDipanggil
         ));
 
         panel.add(buatKartu(
-            "Sedang Diperiksa",
-            lblDiperiksa
+            "Sedang Diperiksa", lblDiperiksa
         ));
 
         panel.add(buatKartu(
-            "Selesai",
-            lblSelesai
+            "Selesai", lblSelesai
         ));
 
         panel.add(buatKartu(
@@ -335,15 +352,10 @@ public class AntreanView extends JPanel {
         label.setForeground(ABU);
 
         label.setFont(
-            new Font(
-                "SansSerif",
-                Font.BOLD,
-                12
-            )
+            new Font("SansSerif", Font.BOLD, 12)
         );
 
         panel.add(label, BorderLayout.NORTH);
-
         panel.add(angka, BorderLayout.CENTER);
 
         return panel;
@@ -358,11 +370,7 @@ public class AntreanView extends JPanel {
         label.setForeground(warna);
 
         label.setFont(
-            new Font(
-                "SansSerif",
-                Font.BOLD,
-                26
-            )
+            new Font("SansSerif", Font.BOLD, 26)
         );
 
         return label;
@@ -376,9 +384,7 @@ public class AntreanView extends JPanel {
 
         JPanel panel = new JPanel(
             new FlowLayout(
-                FlowLayout.LEFT,
-                8,
-                8
+                FlowLayout.LEFT, 8, 8
             )
         );
 
@@ -427,6 +433,21 @@ public class AntreanView extends JPanel {
         aturTabel(tabelAntrean);
         aturTabel(tabelCalon);
 
+        // =====================================
+        // PERBAIKAN TABEL CALON ANTREAN
+        // =====================================
+
+        // Kolom calon antrean otomatis menyesuaikan
+        // lebar panel agar tidak ada ruang kosong
+        // di sebelah kanan Status Kunjungan.
+
+        tabelCalon.setAutoResizeMode(
+            JTable.AUTO_RESIZE_ALL_COLUMNS
+        );
+
+        // Daftar antrean tetap menggunakan
+        // scrollbar horizontal karena banyak kolom.
+
         int[] lebarAntrean = {
             80, 145, 100, 90, 110,
             150, 180, 65, 140,
@@ -464,7 +485,9 @@ public class AntreanView extends JPanel {
                 );
         }
 
-        // Tab daftar antrean.
+        // =====================================
+        // TAB DAFTAR ANTREAN
+        // =====================================
 
         JPanel panelDaftar = new JPanel(
             new BorderLayout(5, 5)
@@ -489,7 +512,9 @@ public class AntreanView extends JPanel {
             BorderLayout.SOUTH
         );
 
-        // Tab calon antrean.
+        // =====================================
+        // TAB CALON ANTREAN
+        // =====================================
 
         JPanel panelCalon = new JPanel(
             new BorderLayout(5, 5)
@@ -574,9 +599,7 @@ public class AntreanView extends JPanel {
         String[] kolom
     ) {
 
-        return new DefaultTableModel(
-            kolom, 0
-        ) {
+        return new DefaultTableModel(kolom, 0) {
 
             private static final long
                 serialVersionUID = 1L;
@@ -603,21 +626,13 @@ public class AntreanView extends JPanel {
         JButton tombol = new JButton(teks);
 
         tombol.setBackground(warna);
-
         tombol.setForeground(Color.WHITE);
-
         tombol.setFocusPainted(false);
-
         tombol.setOpaque(true);
-
         tombol.setBorderPainted(false);
 
         tombol.setFont(
-            new Font(
-                "SansSerif",
-                Font.BOLD,
-                12
-            )
+            new Font("SansSerif", Font.BOLD, 12)
         );
 
         tombol.setBorder(
@@ -1226,7 +1241,6 @@ public class AntreanView extends JPanel {
     public static class PilihanPoli {
 
         private final int id;
-
         private final String nama;
 
         public PilihanPoli(

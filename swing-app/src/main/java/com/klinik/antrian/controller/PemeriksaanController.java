@@ -335,14 +335,8 @@ public class PemeriksaanController {
             return null;
         }
 
-        if (p.getIdDokter() != idDokter) {
-
-            view.tampilkanPesan(
-                "Pasien bukan bagian dari jadwal Anda."
-            );
-
-            return null;
-        }
+        // Hak akses pasien diperiksa oleh API berdasarkan sesi login.
+        // Mendukung mode pengujian yang diizinkan server.
 
         return p;
     }
@@ -373,15 +367,7 @@ public class PemeriksaanController {
             return;
         }
 
-        if (p.getIdDokter() != idDokter) {
-
-            view.tampilkanPesan(
-                "Anda tidak memiliki akses "
-                + "ke data pasien tersebut."
-            );
-
-            return;
-        }
+        // API detail memvalidasi akses pasien berdasarkan sesi login.
 
         jalankan(
 
@@ -409,12 +395,7 @@ public class PemeriksaanController {
                         )
                     );
 
-                if (detail.getIdDokter() != idDokter) {
-
-                    throw new IllegalArgumentException(
-                        "Akses detail pasien ditolak."
-                    );
-                }
+                // Respons detail telah divalidasi oleh API.
 
                 view.tampilkanDetail(detail);
             }

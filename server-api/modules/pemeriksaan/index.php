@@ -312,6 +312,80 @@ function queryDasarPemeriksaan(): string {
 }
 
 // ==========================================
+// AKSES KHUSUS PENGUJIAN
+// ==========================================
+
+// Akses khusus demo: hanya akun Dokter_coba yang diizinkan secara lokal.
+// File konfigurasi di luar web root dan repository; default: nonaktif.
+function aksesDokterUji(mysqli $conn, array $user): bool {
+    if (!in_array($_SERVER["REMOTE_ADDR"] ?? "", ["127.0.0.1", "::1"], true)) {
+        return false;
+    }
+
+    $file = "C:/laragon/santik-pemeriksaan-test.ini";
+    if (!is_file($file) || !is_readable($file)) {
+        return false;
+    }
+
+    $config = @parse_ini_file($file, false, INI_SCANNER_RAW);
+    if (!is_array($config) || ($config["enabled"] ?? "") !== "1") {
+        return false;
+    }
+
+    $idUji = filter_var($config["id_pengguna"] ?? null,
+        FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+    if ($idUji === false || (int)($user["id_pengguna"] ?? 0) !== $idUji) {
+        return false;
+    }
+
+    $akun = queryPemeriksaan($conn,
+        "SELECT id_pengguna FROM pengguna
+         WHERE id_pengguna = ? AND LOWER(username) = 'dokter_coba' AND aktif = 1",
+        "i", [$idUji]);
+
+    return count($akun) === 1;
+}
+
+// Untuk mode uji, identitas dokter tujuan diambil dari database, bukan request.
+function dokterTujuanUji(mysqli $conn, int $idAntrean,
+    int $idDokterLogin, bool $aksesUji): int {
+    if (!$aksesUji) {
+        return $idDokterLogin;
+    }
+    $data = queryPemeriksaan($conn,
+        "SELECT j.id_dokter FROM antrean a
+         INNER JOIN kunjungan k ON a.id_kunjungan = k.id_kunjungan
+         INNER JOIN jadwal_praktik j ON k.id_jadwal = j.id_jadwal
+         WHERE a.id_antrean = ? LIMIT 1", "i", [$idAntrean]);
+    if (!$data) {
+        throw new PemeriksaanValidationException("Antrean tidak ditemukan.", 404);
+    }
+    return (int)$data[0]["id_dokter"];
+}
+
+function dokterPemeriksaanUji(mysqli $conn, int $idPemeriksaan,
+    int $idDokterLogin, bool $aksesUji): int {
+    if (!$aksesUji) {
+        return $idDokterLogin;
+    }
+    $data = queryPemeriksaan($conn,
+        "SELECT id_dokter FROM pemeriksaan WHERE id_pemeriksaan = ? LIMIT 1",
+        "i", [$idPemeriksaan]);
+    if (!$data) {
+        throw new PemeriksaanValidationException("Pemeriksaan tidak ditemukan.", 404);
+    }
+    return (int)$data[0]["id_dokter"];
+}
+
+function logAksiDokterUji(bool $aksesUji, array $user, string $action,
+    int $idDokterTujuan, int $idAntrean): void {
+    if ($aksesUji) {
+        error_log(sprintf("SANTIK TEST: actor_id=%d action=%s dokter_tujuan=%d antrean=%d",
+            (int)$user["id_pengguna"], $action, $idDokterTujuan, $idAntrean));
+    }
+}
+
+// ==========================================
 // DETAIL PELAYANAN PASIEN
 // ==========================================
 
@@ -784,6 +858,7 @@ try {
     );
 
     $idDokter = (int)$dokter["id_dokter"];
+    $aksesUji = aksesDokterUji($conn, $user);
 
     $method = $_SERVER["REQUEST_METHOD"];
 
@@ -863,11 +938,13 @@ try {
                 $input["id_antrean"] ?? null
             );
 
+            $idDokterAksi = dokterTujuanUji($conn, $idAntrean, $idDokter, $aksesUji);
             $data = mulaiPemeriksaan(
                 $conn,
                 $idAntrean,
-                $idDokter
+                $idDokterAksi
             );
+            logAksiDokterUji($aksesUji, $user, "mulai", $idDokterAksi, $idAntrean);
 
             response(
                 true,
@@ -906,13 +983,15 @@ try {
             $statusBaru = trim($statusBaru);
         }
 
+        $idDokterAksi = dokterPemeriksaanUji($conn, $idPemeriksaan, $idDokter, $aksesUji);
         $data = ubahStatusPemeriksaan(
             $conn,
             $idPemeriksaan,
-            $idDokter,
+            $idDokterAksi,
             $statusBaru,
             $catatan
         );
+        logAksiDokterUji($aksesUji, $user, $action, $idDokterAksi, (int)$data["id_antrean"]);
 
         response(
             true,
@@ -948,12 +1027,13 @@ try {
                 FROM pemeriksaan
 
                 WHERE id_pemeriksaan = ?
-                  AND id_dokter = ?
+                  AND (id_dokter = ? OR ? = 1)
                 ",
-                "ii",
+                "iii",
                 [
                     $idPemeriksaan,
-                    $idDokter
+                    $idDokter,
+                    (int)$aksesUji
                 ]
             );
 
@@ -979,10 +1059,11 @@ try {
             );
         }
 
+        $idDokterAksi = dokterTujuanUji($conn, $idAntrean, $idDokter, $aksesUji);
         $data = ambilDetailAntrean(
             $conn,
             $idAntrean,
-            $idDokter
+            $idDokterAksi
         );
 
         response(
@@ -1042,10 +1123,10 @@ try {
     // ======================================
 
     $sql = queryDasarPemeriksaan() . "
-        WHERE j.id_dokter = ?
+        WHERE (j.id_dokter = ? OR ? = 1)
           AND (
               pm.id_dokter IS NULL
-              OR pm.id_dokter = ?
+              OR pm.id_dokter = j.id_dokter
           )
     ";
 
@@ -1053,7 +1134,7 @@ try {
 
     $params = [
         $idDokter,
-        $idDokter
+        (int)$aksesUji
     ];
 
     // ======================================

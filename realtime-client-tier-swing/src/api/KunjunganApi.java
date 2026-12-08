@@ -14,7 +14,7 @@ import com.google.gson.JsonElement;
 public class KunjunganApi {
 
     private static final String BASE_URL =
-        "http://localhost/SANTIK-SISTEM-ANTRIAN-KLINIK/realtime-application-tier-php/public/kunjungan/";
+        "http://localhost/SANTIK---sitem-antrian-klinik-/realtime-application-tier-php/public/kunjungan/";
 
     private final HttpClient client =
     AuthApi.getSharedClient();

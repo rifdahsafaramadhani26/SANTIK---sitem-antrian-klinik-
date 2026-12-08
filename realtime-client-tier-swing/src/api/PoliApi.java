@@ -15,7 +15,7 @@ import com.google.gson.JsonElement;
 public class PoliApi {
 
     private static final String BASE_URL =
-        "http://localhost/SANTIK-SISTEM-ANTRIAN-KLINIK/realtime-application-tier-php/public/poli/";
+        "http://localhost/SANTIK---sitem-antrian-klinik-/realtime-application-tier-php/public/poli/";
 
     private final HttpClient client =
         HttpClient.newBuilder()

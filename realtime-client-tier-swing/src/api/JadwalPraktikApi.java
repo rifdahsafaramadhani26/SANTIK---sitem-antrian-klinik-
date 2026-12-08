@@ -15,7 +15,7 @@ import com.google.gson.JsonElement;
 public class JadwalPraktikApi {
 
     private static final String BASE_URL =
-        "http://localhost/SANTIK-SISTEM-ANTRIAN-KLINIK/realtime-application-tier-php/public/jadwal_praktik/";
+        "http://localhost/SANTIK---sitem-antrian-klinik-/realtime-application-tier-php/public/jadwal_praktik/";
 
     private final HttpClient client =
         HttpClient.newBuilder()

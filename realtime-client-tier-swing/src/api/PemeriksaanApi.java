@@ -20,7 +20,7 @@ public class PemeriksaanApi {
     // ==========================================
 
     private static final String BASE_URL =
-        "http://localhost/SANTIK-SISTEM-ANTRIAN-KLINIK/"
+        "http://localhost/SANTIK---sitem-antrian-klinik-/"
         + "realtime-application-tier-php/public/pemeriksaan/index.php";
 
     // ==========================================

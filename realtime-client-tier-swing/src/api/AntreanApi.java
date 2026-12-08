@@ -19,7 +19,7 @@ public class AntreanApi {
     // =====================================
 
     private static final String BASE_URL =
-        "http://localhost/SANTIK-SISTEM-ANTRIAN-KLINIK/realtime-application-tier-php/public/antrean/index.php";
+        "http://localhost/SANTIK---sitem-antrian-klinik-/realtime-application-tier-php/public/antrean/index.php";
 
     // Menggunakan session login yang sama
     // dengan modul lainnya.

@@ -22,3 +22,7 @@ local.properties
 .env
 .env.*
 !.env.example
+
+# Local-only migration data and compiled Swing
+*.local.sql
+realtime-client-tier-swing/bin/

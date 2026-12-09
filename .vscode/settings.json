@@ -1,0 +1,9 @@
+{
+    "java.project.sourcePaths": [
+        "realtime-client-tier-swing/src"
+    ],
+    "java.project.referencedLibraries": [
+        "realtime-client-tier-swing/lib/**/*.jar"
+    ],
+    "java.project.outputPath": "realtime-client-tier-swing/bin"
+}

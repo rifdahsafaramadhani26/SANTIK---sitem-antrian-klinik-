@@ -1,4 +1,3 @@
-
 package view.auth;
 
 import javax.swing.*;
@@ -31,185 +30,192 @@ public class LoginView extends JPanel {
         this.authController = new AuthController();
         this.onLoginSuccess = onLoginSuccess;
 
+        final Color teal = new Color(20, 125, 115);
+        final Color tealDark = new Color(17, 91, 88);
+        final Color text = new Color(42, 57, 65);
+        final Color muted = new Color(105, 122, 131);
+
         setLayout(new GridBagLayout());
-        setBackground(new Color(240, 245, 248));
+        setBackground(new Color(243, 248, 248));
+        setBorder(new EmptyBorder(28, 32, 28, 32));
 
-        JPanel panel = new JPanel(new GridBagLayout());
+        JPanel card = new JPanel(new GridLayout(1, 2));
+        card.setOpaque(false);
+        card.setPreferredSize(new Dimension(960, 560));
+        card.setMaximumSize(new Dimension(1100, 650));
 
-        panel.setBackground(Color.WHITE);
+        // Panel identitas SANTIK di sisi kiri.
+        JPanel brand = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setPaint(new GradientPaint(0, 0,
+                    new Color(23, 139, 126), getWidth(), getHeight(), tealDark));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        brand.setOpaque(false);
+        brand.setLayout(new BoxLayout(brand, BoxLayout.Y_AXIS));
+        brand.setBorder(new EmptyBorder(55, 48, 42, 42));
 
-        panel.setBorder(
-            new EmptyBorder(35, 45, 35, 45)
-        );
+        JLabel logo = new JLabel("SANTIK");
+        logo.setFont(new Font("Segoe UI", Font.BOLD, 38));
+        logo.setForeground(Color.WHITE);
+        logo.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        panel.setPreferredSize(
-            new Dimension(420, 430)
-        );
+        JLabel tagline = new JLabel("Sistem Antrian Klinik");
+        tagline.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        tagline.setForeground(new Color(220, 245, 240));
+        tagline.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel headline = new JLabel("<html>Pelayanan kesehatan<br>yang lebih tertata<br>dan terintegrasi.</html>");
+        headline.setFont(new Font("Segoe UI", Font.BOLD, 27));
+        headline.setForeground(Color.WHITE);
+        headline.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel description = new JLabel(
+            "<html><div style='width:300px;line-height:1.5'>"
+            + "Kelola pendaftaran kunjungan, antrean pasien, dan pemeriksaan "
+            + "dalam satu sistem yang mudah digunakan dan terorganisasi."
+            + "</div></html>");
+        description.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        description.setForeground(new Color(225, 244, 240));
+        description.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        JLabel footer = new JLabel("PUSKESMAS SINDANG");
+        footer.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        footer.setForeground(new Color(205, 235, 228));
+        footer.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        brand.add(Box.createVerticalStrut(12));
+        brand.add(logo);
+        brand.add(Box.createVerticalStrut(7));
+        brand.add(tagline);
+        brand.add(Box.createVerticalStrut(58));
+        brand.add(headline);
+        brand.add(Box.createVerticalStrut(18));
+        brand.add(description);
+        brand.add(Box.createVerticalGlue());
+        brand.add(footer);
+
+        // Panel form login di sisi kanan.
+        JPanel form = new JPanel(new GridBagLayout());
+        form.setBackground(Color.WHITE);
+        form.setBorder(new EmptyBorder(48, 52, 42, 52));
 
         GridBagConstraints gbc = new GridBagConstraints();
-
         gbc.gridx = 0;
         gbc.weightx = 1;
         gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(8, 0, 8, 0);
+        gbc.insets = new Insets(5, 0, 5, 0);
 
-        // =================================
-        // JUDUL
-        // =================================
-
-        JLabel title = new JLabel(
-            "LOGIN SISTEM ANTRIAN KLINIK",
-            SwingConstants.CENTER
-        );
-
-        title.setFont(
-            new Font("Arial", Font.BOLD, 21)
-        );
-
-        title.setForeground(
-            new Color(30, 136, 120)
-        );
-
+        JLabel title = new JLabel("Selamat Datang");
+        title.setFont(new Font("Segoe UI", Font.BOLD, 28));
+        title.setForeground(text);
         gbc.gridy = 0;
-        panel.add(title, gbc);
+        form.add(title, gbc);
 
-        JLabel subtitle = new JLabel(
-            "Silakan masuk menggunakan akun Anda",
-            SwingConstants.CENTER
-        );
-
-        subtitle.setFont(
-            new Font("Arial", Font.PLAIN, 13)
-        );
-
+        JLabel subtitle = new JLabel("Silakan masuk menggunakan akun SANTIK Anda.");
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        subtitle.setForeground(muted);
         gbc.gridy = 1;
-        gbc.insets = new Insets(5, 0, 25, 0);
-
-        panel.add(subtitle, gbc);
-
-        // =================================
-        // USERNAME
-        // =================================
-
-        gbc.insets = new Insets(8, 0, 5, 0);
+        gbc.insets = new Insets(5, 0, 30, 0);
+        form.add(subtitle, gbc);
 
         JLabel lblUsername = new JLabel("Username");
-
-        lblUsername.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
-
+        lblUsername.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblUsername.setForeground(text);
         gbc.gridy = 2;
-        panel.add(lblUsername, gbc);
+        gbc.insets = new Insets(7, 0, 7, 0);
+        form.add(lblUsername, gbc);
 
         txtUsername = new JTextField();
-
-        txtUsername.setFont(
-            new Font("Arial", Font.PLAIN, 15)
-        );
-
-        txtUsername.setPreferredSize(
-            new Dimension(300, 40)
-        );
-
+        styleInput(txtUsername);
         gbc.gridy = 3;
-        panel.add(txtUsername, gbc);
-
-        // =================================
-        // PASSWORD
-        // =================================
+        gbc.insets = new Insets(0, 0, 18, 0);
+        form.add(txtUsername, gbc);
 
         JLabel lblPassword = new JLabel("Password");
-
-        lblPassword.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
-
+        lblPassword.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        lblPassword.setForeground(text);
         gbc.gridy = 4;
-        panel.add(lblPassword, gbc);
+        gbc.insets = new Insets(7, 0, 7, 0);
+        form.add(lblPassword, gbc);
 
         txtPassword = new JPasswordField();
-
-        txtPassword.setFont(
-            new Font("Arial", Font.PLAIN, 15)
-        );
-
-        txtPassword.setPreferredSize(
-            new Dimension(300, 40)
-        );
-
+        styleInput(txtPassword);
         gbc.gridy = 5;
-        panel.add(txtPassword, gbc);
+        gbc.insets = new Insets(0, 0, 10, 0);
+        form.add(txtPassword, gbc);
 
-        // =================================
-        // PESAN LOGIN
-        // =================================
-
-        lblPesan = new JLabel(
-            " ",
-            SwingConstants.CENTER
-        );
-
-        lblPesan.setForeground(Color.RED);
-
-        lblPesan.setFont(
-            new Font("Arial", Font.PLAIN, 12)
-        );
-
+        lblPesan = new JLabel(" ", SwingConstants.CENTER);
+        lblPesan.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        lblPesan.setForeground(new Color(190, 65, 65));
         gbc.gridy = 6;
-        gbc.insets = new Insets(10, 0, 5, 0);
-
-        panel.add(lblPesan, gbc);
-
-        // =================================
-        // TOMBOL LOGIN
-        // =================================
+        gbc.insets = new Insets(3, 0, 10, 0);
+        form.add(lblPesan, gbc);
 
         btnLogin = new JButton("MASUK");
-
-        btnLogin.setFont(
-            new Font("Arial", Font.BOLD, 15)
-        );
-
+        btnLogin.setFont(new Font("Segoe UI", Font.BOLD, 14));
         btnLogin.setForeground(Color.WHITE);
-
-        btnLogin.setBackground(
-            new Color(30, 136, 120)
-        );
-
+        btnLogin.setBackground(teal);
         btnLogin.setFocusPainted(false);
-
-        btnLogin.setPreferredSize(
-            new Dimension(300, 45)
-        );
-
-        btnLogin.setCursor(
-            new Cursor(Cursor.HAND_CURSOR)
-        );
-
+        btnLogin.setBorderPainted(false);
+        btnLogin.setOpaque(true);
+        btnLogin.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnLogin.setPreferredSize(new Dimension(300, 46));
+        btnLogin.setBorder(new EmptyBorder(10, 15, 10, 15));
+        btnLogin.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override public void mouseEntered(java.awt.event.MouseEvent e) {
+                if (btnLogin.isEnabled()) btnLogin.setBackground(tealDark);
+            }
+            @Override public void mouseExited(java.awt.event.MouseEvent e) {
+                if (btnLogin.isEnabled()) btnLogin.setBackground(teal);
+            }
+        });
         gbc.gridy = 7;
-        gbc.insets = new Insets(10, 0, 5, 0);
+        gbc.insets = new Insets(5, 0, 12, 0);
+        form.add(btnLogin, gbc);
 
-        panel.add(btnLogin, gbc);
+        JLabel helper = new JLabel("Gunakan username dan password yang terdaftar.", SwingConstants.CENTER);
+        helper.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        helper.setForeground(muted);
+        gbc.gridy = 8;
+        gbc.insets = new Insets(10, 0, 0, 0);
+        form.add(helper, gbc);
 
-        // =================================
-        // EVENT TOMBOL
-        // =================================
+        card.add(brand);
+        card.add(form);
 
-        btnLogin.addActionListener(
-            e -> prosesLogin()
-        );
+        GridBagConstraints outer = new GridBagConstraints();
+        outer.gridx = 0;
+        outer.gridy = 0;
+        outer.weightx = 1;
+        outer.weighty = 1;
+        outer.fill = GridBagConstraints.BOTH;
+        outer.anchor = GridBagConstraints.CENTER;
+        add(card, outer);
 
-        txtPassword.addActionListener(
-            e -> prosesLogin()
-        );
-
-        txtUsername.addActionListener(
-            e -> txtPassword.requestFocusInWindow()
-        );
-
-        add(panel);
+        // Event login tetap menggunakan prosesLogin() yang lama.
+        btnLogin.addActionListener(e -> prosesLogin());
+        txtPassword.addActionListener(e -> prosesLogin());
+        txtUsername.addActionListener(e -> txtPassword.requestFocusInWindow());
     }
+
+    private void styleInput(JTextField input) {
+        input.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        input.setForeground(new Color(42, 57, 65));
+        input.setBackground(Color.WHITE);
+        input.setPreferredSize(new Dimension(320, 46));
+        input.setBorder(BorderFactory.createCompoundBorder(
+            new javax.swing.border.LineBorder(new Color(222, 232, 233), 1, true),
+            new EmptyBorder(10, 13, 10, 13)));
+    }
+
 
     // =================================
     // PROSES LOGIN

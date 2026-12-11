@@ -1,4 +1,3 @@
-
 package view.auth;
 
 import javax.swing.*;
@@ -86,249 +85,246 @@ public class HakAksesView extends JPanel {
 
     private void buatTampilan() {
 
-        JPanel header = new JPanel(
-            new BorderLayout()
-        );
+        setLayout(new BorderLayout(0, 16));
+        setBackground(new Color(241, 247, 246));
+        setBorder(BorderFactory.createEmptyBorder(22, 24, 22, 24));
 
-        header.setBackground(Color.WHITE);
+        // HEADER HALAMAN
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
 
-        header.setBorder(
-            BorderFactory.createEmptyBorder(
-                20, 25, 20, 25
-            )
-        );
+        JPanel judulPanel = new JPanel();
+        judulPanel.setOpaque(false);
+        judulPanel.setLayout(new BoxLayout(judulPanel, BoxLayout.Y_AXIS));
 
-        JLabel judul = new JLabel(
-            "MANAJEMEN HAK AKSES"
-        );
-
-        judul.setFont(
-            new Font("Arial", Font.BOLD, 24)
-        );
-
-        judul.setForeground(HIJAU);
+        JLabel judul = new JLabel("Manajemen Hak Akses");
+        judul.setFont(new Font("Segoe UI", Font.BOLD, 27));
+        judul.setForeground(new Color(27, 69, 72));
 
         JLabel subtitle = new JLabel(
-            "Atur izin akses pengguna berdasarkan role"
+            "Atur izin lihat, tambah, ubah, dan hapus berdasarkan role pengguna."
         );
-
-        subtitle.setFont(
-            new Font("Arial", Font.PLAIN, 13)
-        );
-
-        JPanel judulPanel = new JPanel(
-            new GridLayout(2, 1, 0, 5)
-        );
-
-        judulPanel.setBackground(Color.WHITE);
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        subtitle.setForeground(new Color(105, 126, 132));
 
         judulPanel.add(judul);
+        judulPanel.add(Box.createVerticalStrut(5));
         judulPanel.add(subtitle);
+        header.add(judulPanel, BorderLayout.WEST);
 
-        header.add(
-            judulPanel,
-            BorderLayout.WEST
-        );
-
+        JLabel badge = new JLabel("  PENGATURAN AKSES  ");
+        badge.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        badge.setForeground(new Color(17, 105, 96));
+        badge.setOpaque(true);
+        badge.setBackground(new Color(218, 241, 235));
+        badge.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(190, 225, 216), 1, true),
+            BorderFactory.createEmptyBorder(7, 9, 7, 9)
+        ));
+        header.add(badge, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
-        // =================================
-        // PANEL UTAMA
-        // =================================
+        // AREA UTAMA
+        JPanel utama = new JPanel(new BorderLayout(0, 14));
+        utama.setOpaque(false);
 
-        JPanel utama = new JPanel(
-            new BorderLayout(12, 15)
+        // KARTU PILIH ROLE
+        JPanel panelRole = buatKartuAkses(new BorderLayout(12, 0));
+        panelRole.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(222, 234, 233), 1, true),
+            BorderFactory.createEmptyBorder(15, 18, 15, 18)
+        ));
+
+        JPanel keteranganRole = new JPanel();
+        keteranganRole.setOpaque(false);
+        keteranganRole.setLayout(new BoxLayout(keteranganRole, BoxLayout.Y_AXIS));
+
+        JLabel lblRole = new JLabel("Pilih Role Pengguna");
+        lblRole.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        lblRole.setForeground(new Color(38, 61, 64));
+
+        JLabel petunjukRole = new JLabel(
+            "Pilih role untuk melihat dan mengatur izin setiap modul."
         );
+        petunjukRole.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        petunjukRole.setForeground(new Color(120, 137, 142));
 
-        utama.setBackground(BACKGROUND);
+        keteranganRole.add(lblRole);
+        keteranganRole.add(Box.createVerticalStrut(4));
+        keteranganRole.add(petunjukRole);
 
-        utama.setBorder(
-            BorderFactory.createEmptyBorder(
-                20, 20, 20, 20
-            )
-        );
-
-        // =================================
-        // PILIH ROLE
-        // =================================
-
-        JPanel panelRole = new JPanel(
-            new FlowLayout(
-                FlowLayout.LEFT, 12, 12
-            )
-        );
-
-        panelRole.setBackground(Color.WHITE);
-
-        JLabel lblRole = new JLabel(
-            "Pilih Role:"
-        );
-
-        lblRole.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
+        JPanel kontrolRole = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 2));
+        kontrolRole.setOpaque(false);
 
         comboRole = new JComboBox<>();
-
-        comboRole.setPreferredSize(
-            new Dimension(200, 35)
-        );
+        comboRole.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        comboRole.setPreferredSize(new Dimension(220, 40));
 
         btnRefresh = new JButton("Refresh");
+        aturTombolAkses(btnRefresh,
+            new Color(235, 244, 243), new Color(45, 83, 82));
+        btnRefresh.setPreferredSize(new Dimension(105, 40));
 
-        btnRefresh.setFocusPainted(false);
+        kontrolRole.add(comboRole);
+        kontrolRole.add(btnRefresh);
+        panelRole.add(keteranganRole, BorderLayout.CENTER);
+        panelRole.add(kontrolRole, BorderLayout.EAST);
 
-        panelRole.add(lblRole);
-        panelRole.add(comboRole);
-        panelRole.add(btnRefresh);
+        // KARTU TABEL HAK AKSES
+        JPanel panelTabel = buatKartuAkses(new BorderLayout(0, 10));
+        panelTabel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(222, 234, 233), 1, true),
+            BorderFactory.createEmptyBorder(15, 17, 15, 17)
+        ));
 
-        // =================================
-        // TABEL HAK AKSES
-        // =================================
+        JPanel infoTabel = new JPanel(new BorderLayout());
+        infoTabel.setOpaque(false);
+
+        JLabel judulTabel = new JLabel("Daftar Izin Modul");
+        judulTabel.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        judulTabel.setForeground(new Color(38, 61, 64));
+
+        JLabel subjudulTabel = new JLabel(
+            "Centang izin yang diperbolehkan untuk role terpilih."
+        );
+        subjudulTabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        subjudulTabel.setForeground(new Color(120, 137, 142));
+
+        JPanel teksTabel = new JPanel();
+        teksTabel.setOpaque(false);
+        teksTabel.setLayout(new BoxLayout(teksTabel, BoxLayout.Y_AXIS));
+        teksTabel.add(judulTabel);
+        teksTabel.add(Box.createVerticalStrut(4));
+        teksTabel.add(subjudulTabel);
+        infoTabel.add(teksTabel, BorderLayout.WEST);
 
         model = new DefaultTableModel(
-            new Object[] {
-                "Modul",
-                "Lihat",
-                "Tambah",
-                "Ubah",
-                "Hapus"
-            },
-            0
+            new Object[] {"Modul", "Lihat", "Tambah", "Ubah", "Hapus"}, 0
         ) {
-
             @Override
-            public boolean isCellEditable(
-                int row,
-                int column
-            ) {
+            public boolean isCellEditable(int row, int column) {
                 return column >= 1;
             }
 
             @Override
-            public Class<?> getColumnClass(
-                int column
-            ) {
-
-                if (column >= 1) {
-                    return Boolean.class;
-                }
-
-                return String.class;
+            public Class<?> getColumnClass(int column) {
+                return column >= 1 ? Boolean.class : String.class;
             }
         };
 
         tabel = new JTable(model);
+        tabel.setRowHeight(44);
+        tabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tabel.setForeground(new Color(48, 65, 70));
+        tabel.setBackground(Color.WHITE);
+        tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabel.setSelectionBackground(new Color(218, 241, 235));
+        tabel.setSelectionForeground(new Color(27, 69, 72));
+        tabel.setGridColor(new Color(231, 238, 238));
+        tabel.setShowVerticalLines(false);
+        tabel.setShowHorizontalLines(true);
+        tabel.setFillsViewportHeight(true);
+        tabel.setIntercellSpacing(new Dimension(0, 1));
 
-        tabel.setRowHeight(40);
+        tabel.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tabel.getTableHeader().setForeground(new Color(45, 76, 78));
+        tabel.getTableHeader().setBackground(new Color(229, 243, 240));
+        tabel.getTableHeader().setPreferredSize(new Dimension(0, 44));
+        tabel.getTableHeader().setReorderingAllowed(false);
 
-        tabel.setFont(
-            new Font("Arial", Font.PLAIN, 14)
-        );
-
-        tabel.getTableHeader().setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
-
-        tabel.getTableHeader()
-            .setReorderingAllowed(false);
-
-        tabel.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
-        );
-
-        tabel.setGridColor(
-            new Color(225, 230, 235)
-        );
+        // Lebar kolom agar modul tetap terbaca dan izin rata di tengah.
+        tabel.getColumnModel().getColumn(0).setPreferredWidth(300);
+        for (int i = 1; i < tabel.getColumnCount(); i++) {
+            tabel.getColumnModel().getColumn(i).setPreferredWidth(105);
+        }
 
         JScrollPane scroll = new JScrollPane(tabel);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getHorizontalScrollBar().setUnitIncrement(16);
 
-        // =================================
-        // PANEL TOMBOL
-        // =================================
+        panelTabel.add(infoTabel, BorderLayout.NORTH);
+        panelTabel.add(scroll, BorderLayout.CENTER);
 
-        JPanel panelTombol = new JPanel(
-            new FlowLayout(
-                FlowLayout.RIGHT, 10, 10
-            )
+        // KARTU TOMBOL SIMPAN
+        JPanel panelTombol = buatKartuAkses(new BorderLayout());
+        panelTombol.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(222, 234, 233), 1, true),
+            BorderFactory.createEmptyBorder(10, 15, 10, 15)
+        ));
+
+        JLabel catatan = new JLabel(
+            "Perubahan izin akan diterapkan setelah disimpan."
         );
+        catatan.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        catatan.setForeground(new Color(120, 137, 142));
 
-        panelTombol.setBackground(Color.WHITE);
+        btnSimpan = new JButton("Simpan Hak Akses");
+        aturTombolAkses(btnSimpan,
+            new Color(20, 125, 115), Color.WHITE);
+        btnSimpan.setPreferredSize(new Dimension(190, 42));
 
-        btnSimpan = new JButton(
-            "Simpan Hak Akses"
-        );
+        panelTombol.add(catatan, BorderLayout.CENTER);
+        panelTombol.add(btnSimpan, BorderLayout.EAST);
 
-        btnSimpan.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
-
-        btnSimpan.setBackground(HIJAU);
-        btnSimpan.setForeground(Color.WHITE);
-        btnSimpan.setFocusPainted(false);
-
-        btnSimpan.setPreferredSize(
-            new Dimension(180, 40)
-        );
-
-        panelTombol.add(btnSimpan);
-
-        // =================================
-        // GABUNGKAN PANEL
-        // =================================
-
-        JPanel panelAtas = new JPanel(
-            new BorderLayout()
-        );
-
-        panelAtas.setBackground(BACKGROUND);
-
-        panelAtas.add(
-            panelRole,
-            BorderLayout.CENTER
-        );
-
-        utama.add(
-            panelAtas,
-            BorderLayout.NORTH
-        );
-
-        utama.add(
-            scroll,
-            BorderLayout.CENTER
-        );
-
-        utama.add(
-            panelTombol,
-            BorderLayout.SOUTH
-        );
-
+        utama.add(panelRole, BorderLayout.NORTH);
+        utama.add(panelTabel, BorderLayout.CENTER);
+        utama.add(panelTombol, BorderLayout.SOUTH);
         add(utama, BorderLayout.CENTER);
 
-        // =================================
-        // EVENT
-        // =================================
-
+        // EVENT ASLI DIPERTAHANKAN
         comboRole.addActionListener(e -> {
-
             if (!sedangMemuatRole
                 && comboRole.getSelectedItem() != null
                 && !sedangMemuatRequest) {
-
                 muatHakAkses();
             }
         });
 
         btnRefresh.addActionListener(e -> {
-
             sudahMemuatRole = false;
-
             muatRole();
         });
 
-        btnSimpan.addActionListener(
-            e -> simpanHakAkses()
-        );
+        btnSimpan.addActionListener(e -> simpanHakAkses());
+    }
+
+    // Card putih dengan bayangan halus untuk membedakan panel dari background.
+    private JPanel buatKartuAkses(java.awt.LayoutManager layout) {
+        JPanel panel = new JPanel(layout) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+                );
+                g2.setColor(new Color(34, 78, 79, 20));
+                g2.fillRoundRect(3, 5, getWidth() - 7, getHeight() - 7, 18, 18);
+                g2.setColor(Color.WHITE);
+                g2.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 10, 18, 18);
+                g2.setColor(new Color(224, 235, 234));
+                g2.drawRoundRect(0, 0, getWidth() - 8, getHeight() - 10, 18, 18);
+                g2.dispose();
+            }
+        };
+        panel.setOpaque(false);
+        return panel;
+    }
+
+    private void aturTombolAkses(JButton tombol, Color latar, Color teks) {
+        tombol.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        tombol.setForeground(teks);
+        tombol.setBackground(latar);
+        tombol.setFocusPainted(false);
+        tombol.setBorderPainted(false);
+        tombol.setOpaque(true);
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        tombol.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 232, 231), 1, true),
+            BorderFactory.createEmptyBorder(9, 15, 9, 15)
+        ));
     }
 
     // =====================================

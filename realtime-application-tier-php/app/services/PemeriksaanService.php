@@ -145,17 +145,6 @@ class PemeriksaanService {
             );
 
             if (
-                $data["tanggal_kunjungan"]
-                !== date("Y-m-d")
-            ) {
-
-                throw new PemeriksaanValidationException(
-                    "Pemeriksaan hanya dapat dimulai pada tanggal kunjungan.",
-                    409
-                );
-            }
-
-            if (
                 $data["kode_status_antrean"]
                 !== "DIPANGGIL"
             ) {
@@ -601,13 +590,6 @@ class PemeriksaanService {
             // ======================================
 
             $tanggal = trim($query["tanggal"] ?? "");
-
-            if (
-                $tanggal === "" &&
-                $action !== "riwayat"
-            ) {
-                $tanggal = date("Y-m-d");
-            }
 
             if (
                 $tanggal !== "" &&

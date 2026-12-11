@@ -22,18 +22,21 @@ class PemeriksaanDAO extends BaseDAO {
             // DAFTAR PASIEN DIPANGGIL
             // ======================================
 
-            if ($action !== "riwayat") {
+            
+if ($action !== "riwayat") {
 
-                $sql .= "
-                    AND sa.kode_status IN (
-                        'DIPANGGIL',
-                        'DIPERIKSA'
-                    )
+    $sql .= "
+        AND sa.kode_status IN (
+            'MENUNGGU',
+            'DIPANGGIL',
+            'DIPERIKSA'
+        )
 
-                    AND k.status_kunjungan = 'Terdaftar'
-                ";
+        AND k.status_kunjungan = 'Terdaftar'
+    ";
 
-            } else {
+} else {
+
 
                 // RIWAYAT PEMERIKSAAN
 

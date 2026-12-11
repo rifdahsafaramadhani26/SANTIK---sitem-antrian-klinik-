@@ -14,7 +14,6 @@ import controller.AntreanController;
 import api.PemeriksaanApi;
 import controller.PemeriksaanController;
 import view.pemeriksaan.PemeriksaanView;
-
 import javax.swing.*;
 import java.awt.*;
 
@@ -29,6 +28,9 @@ import controller.PenggunaController;
 import controller.DokterController;
 
 import com.google.gson.JsonObject;
+import com.formdev.flatlaf.FlatLightLaf;
+import ui.SantikUI;
+
 
 public class Main {
 
@@ -87,9 +89,15 @@ public class Main {
     // MAIN
     // =========================================
 
-    public static void main(String[] args) {
+   public static void main(String[] args) {
 
-        SwingUtilities.invokeLater(() -> {
+    // Gunakan FlatLaf sebagai Look and Feel dasar,
+    // lalu terapkan tema visual bersama SANTIK.
+    FlatLightLaf.setup();
+    SantikUI.install();
+
+    // Jalankan aplikasi
+    SwingUtilities.invokeLater(() -> {
 
             frame = new JFrame("Sistem Antrian Klinik");
 
@@ -97,6 +105,7 @@ public class Main {
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setLocationRelativeTo(null);
             frame.setLayout(new BorderLayout());
+            frame.getContentPane().setBackground(SantikUI.PAGE);
 
             authController = new AuthController();
 
@@ -160,6 +169,7 @@ public class Main {
                 frame.repaint();
             });
 
+             SantikUI.apply(loginView);
             content.add(loginView, "LOGIN");
 
             // =================================
@@ -167,6 +177,8 @@ public class Main {
             // =================================
 
             JPanel appPanel = buatHalamanUtama();
+
+            SantikUI.apply(appPanel);
 
             content.add(appPanel, "APP");
 
@@ -363,62 +375,65 @@ public class Main {
         // HEADER
         // =================================
 
-        JPanel header = new JPanel(
-            new GridLayout(2, 1)
-        );
+        
+// =================================
+        // HEADER MODERN SANTIK
+        // =================================
 
-        header.setBackground(
-            new Color(30, 136, 120)
+        JPanel header = new GradientPanel(
+            new Color(17, 96, 91),
+            new Color(31, 151, 132)
         );
-
-        header.setPreferredSize(
-            new Dimension(1200, 100)
+        header.setLayout(new BorderLayout());
+        header.setBorder(
+            BorderFactory.createEmptyBorder(12, 24, 12, 24)
         );
+        header.setPreferredSize(new Dimension(1200, 128));
+        header.setMinimumSize(new Dimension(600, 128));
 
-        JLabel title = new JLabel(
-            "SISTEM ANTRIAN KLINIK",
-            SwingConstants.CENTER
+        // Judul aplikasi berada tepat di tengah header.
+        JPanel headerTengah = new JPanel();
+        headerTengah.setOpaque(false);
+        headerTengah.setLayout(
+            new BoxLayout(headerTengah, BoxLayout.Y_AXIS)
         );
+        headerTengah.setAlignmentX(Component.CENTER_ALIGNMENT);
 
+        JLabel title = new JLabel("SISTEM ANTRIAN KLINIK");
         title.setForeground(Color.WHITE);
+        title.setFont(new Font("Segoe UI", Font.BOLD, 32));
+        title.setHorizontalAlignment(SwingConstants.CENTER);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        title.setFont(
-            new Font("Arial", Font.BOLD, 28)
-        );
+        JLabel subtitle = new JLabel("Aplikasi Pelayanan dan Antrean Pasien");
+        subtitle.setForeground(new Color(222, 248, 242));
+        subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 16));
+        subtitle.setHorizontalAlignment(SwingConstants.CENTER);
+        subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        JLabel subtitle = new JLabel(
-            "Aplikasi Pelayanan dan Antrian Pasien",
-            SwingConstants.CENTER
-        );
-
-        subtitle.setForeground(Color.WHITE);
-
-        subtitle.setFont(
-            new Font("Arial", Font.PLAIN, 16)
-        );
-
-        header.add(title);
-        header.add(subtitle);
+        headerTengah.add(title);
+        headerTengah.add(Box.createVerticalStrut(8));
+        headerTengah.add(subtitle);
+        header.add(headerTengah, BorderLayout.CENTER);
 
         // =================================
         // MENU SAMPING
         // =================================
 
-        menu = new JPanel(
-            new GridLayout(0, 1, 10, 10)
-        );
+       menu = new JPanel(
+    new GridLayout(0, 1, 8, 8)
+);
 
-        menu.setBackground(Color.WHITE);
+menu.setOpaque(false);
+menu.setBackground(new Color(0, 0, 0, 0));
+menu.setBorder(
+    BorderFactory.createEmptyBorder(18, 13, 18, 13)
+);
 
-        menu.setBorder(
-            BorderFactory.createEmptyBorder(
-                20, 20, 20, 20
-            )
-        );
+menu.setPreferredSize(
+    new Dimension(235, 0)
+);
 
-        menu.setPreferredSize(
-            new Dimension(220, 0)
-        );
 
         btnDashboard = new JButton("Dashboard");
 
@@ -451,6 +466,22 @@ public class Main {
         btnKeluar =
             new JButton("Keluar");
 
+            // =====================================
+// STYLING TOMBOL SIDEBAR
+// =====================================
+
+aturTombolMenu(btnDashboard);
+aturTombolMenu(btnPasien);
+aturTombolMenu(btnDokter);
+aturTombolMenu(btnPoli);
+aturTombolMenu(btnJadwalPraktik);
+aturTombolMenu(btnKunjungan);
+aturTombolMenu(btnAntrian);
+aturTombolMenu(btnPemeriksaan);
+aturTombolMenu(btnPengguna);
+aturTombolMenu(btnHakAkses);
+aturTombolMenu(btnKeluar);
+
         // Menu umum.
 
         menu.add(btnDashboard);
@@ -466,10 +497,7 @@ public class Main {
 
         panelKonten = new JPanel(layoutKonten);
 
-        panelKonten.setBackground(
-            new Color(245, 248, 250)
-        );
-
+        panelKonten.setBackground(SantikUI.PAGE);
         // =================================
         // DASHBOARD SANTIK
         // =================================
@@ -1089,10 +1117,38 @@ public class Main {
             BorderLayout.NORTH
         );
 
-        halaman.add(
-            menu,
-            BorderLayout.WEST
+        // Sidebar gradasi dengan identitas SANTIK.
+        JPanel sidebar = new GradientPanel(
+            new Color(17, 96, 91),
+            new Color(31, 151, 132)
         );
+        sidebar.setLayout(new BorderLayout());
+        sidebar.setPreferredSize(new Dimension(250, 0));
+
+        JPanel sidebarBrand = new JPanel();
+        sidebarBrand.setOpaque(false);
+        sidebarBrand.setLayout(new BoxLayout(sidebarBrand, BoxLayout.Y_AXIS));
+        // Jarak brand sidebar dibuat lega agar caption di bawah logo utuh.
+        sidebarBrand.setBorder(
+            BorderFactory.createEmptyBorder(28, 22, 22, 18)
+        );
+
+        JLabel sidebarLogo = new JLabel("SANTIK");
+        sidebarLogo.setForeground(Color.WHITE);
+        sidebarLogo.setFont(new Font("Segoe UI", Font.BOLD, 29));
+
+        JLabel sidebarCaption = new JLabel("HEALTHCARE SYSTEM");
+        sidebarCaption.setForeground(new Color(210, 241, 234));
+        sidebarCaption.setFont(new Font("Segoe UI", Font.BOLD, 11));
+
+        sidebarBrand.add(sidebarLogo);
+        sidebarBrand.add(Box.createVerticalStrut(4));
+        sidebarBrand.add(sidebarCaption);
+
+        sidebar.add(sidebarBrand, BorderLayout.NORTH);
+        sidebar.add(menu, BorderLayout.CENTER);
+
+        halaman.add(sidebar, BorderLayout.WEST);
 
         halaman.add(
             panelKonten,
@@ -1214,6 +1270,86 @@ public class Main {
         }.execute();
     }
 
+
+/**
+     * Panel gradasi ringan untuk header dan sidebar.
+     * Tidak mengubah layout atau event komponen di dalamnya.
+     */
+    private static class GradientPanel extends JPanel {
+
+        private final Color startColor;
+        private final Color endColor;
+
+        GradientPanel(Color startColor, Color endColor) {
+            this.startColor = startColor;
+            this.endColor = endColor;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+            );
+            g2.setPaint(
+                new GradientPaint(
+                    0, 0, startColor,
+                    getWidth(), getHeight(), endColor
+                )
+            );
+            g2.fillRect(0, 0, getWidth(), getHeight());
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    private static void aturTombolMenu(JButton tombol) {
+
+        Color normal = new Color(21, 112, 104);
+        Color hover = new Color(53, 157, 139);
+
+        tombol.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tombol.setForeground(Color.WHITE);
+        tombol.setBackground(normal);
+        tombol.setHorizontalAlignment(SwingConstants.LEFT);
+        tombol.setFocusPainted(false);
+        tombol.setBorderPainted(false);
+        tombol.setContentAreaFilled(true);
+        tombol.setOpaque(true);
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        tombol.setPreferredSize(new Dimension(215, 44));
+        tombol.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    new Color(255, 255, 255, 28), 1, true
+                ),
+                BorderFactory.createEmptyBorder(0, 15, 0, 10)
+            )
+        );
+
+        tombol.addMouseListener(
+            new java.awt.event.MouseAdapter() {
+                @Override
+                public void mouseEntered(java.awt.event.MouseEvent e) {
+                    if (tombol.isEnabled()) {
+                        tombol.setBackground(hover);
+                        tombol.setForeground(Color.WHITE);
+                    }
+                }
+
+                @Override
+                public void mouseExited(java.awt.event.MouseEvent e) {
+                    if (tombol.isEnabled()) {
+                        tombol.setBackground(normal);
+                        tombol.setForeground(Color.WHITE);
+                    }
+                }
+            }
+        );
+    }
+
     // =========================================
     // MEMBUAT DASHBOARD SANTIK
     // =========================================
@@ -1264,7 +1400,10 @@ public class Main {
         // BANNER SANTIK
         // =================================
 
-        JPanel banner = new JPanel();
+        JPanel banner = new GradientPanel(
+            new Color(17, 111, 101),
+            new Color(38, 158, 137)
+        );
 
         banner.setLayout(
             new BoxLayout(
@@ -1273,7 +1412,7 @@ public class Main {
             )
         );
 
-        banner.setBackground(hijauUtama);
+        banner.setOpaque(false);
 
         banner.setBorder(
             BorderFactory.createCompoundBorder(
@@ -1408,13 +1547,13 @@ public class Main {
             new BorderLayout(8, 6)
         );
 
-        profil.setBackground(Color.WHITE);
+        profil.setBackground(new Color(235, 248, 244));
 
         profil.setBorder(
             BorderFactory.createCompoundBorder(
 
                 BorderFactory.createLineBorder(
-                    new Color(220, 228, 232)
+                    new Color(194, 226, 216)
                 ),
 
                 BorderFactory.createEmptyBorder(
@@ -1522,17 +1661,17 @@ public class Main {
         );
 
         kartuPanel.setPreferredSize(
-            new Dimension(900, 132)
+            new Dimension(900, 150)
         );
 
         kartuPanel.setMinimumSize(
-            new Dimension(0, 132)
+            new Dimension(0, 150)
         );
 
         kartuPanel.setMaximumSize(
             new Dimension(
                 Integer.MAX_VALUE,
-                132
+                150
             )
         );
 
@@ -1579,7 +1718,7 @@ public class Main {
         );
 
         catatan.setBackground(
-            new Color(232, 244, 241)
+            new Color(224, 244, 237)
         );
 
         catatan.setBorder(
@@ -1698,70 +1837,134 @@ public class Main {
     // KARTU INFORMASI DASHBOARD
     // =========================================
 
-    private static JPanel buatKartuInfo(
-        String judul,
-        String deskripsi
+    
+private static JPanel buatKartuInfo(
+    String judul,
+    String deskripsi
+) {
+
+    JPanel kartu = new JPanel(
+        new BorderLayout(8, 13)
     ) {
 
-        JPanel kartu = new JPanel(
-            new BorderLayout(6, 10)
-        );
+        @Override
+        protected void paintComponent(Graphics g) {
 
-        kartu.setBackground(Color.WHITE);
+            Graphics2D g2 = (Graphics2D) g.create();
 
-        kartu.setBorder(
-            BorderFactory.createCompoundBorder(
+            g2.setRenderingHint(
+                RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON
+            );
 
-                BorderFactory.createLineBorder(
-                    new Color(215, 226, 230)
-                ),
+            // SHADOW CARD
 
-                BorderFactory.createEmptyBorder(
-                    11, 12, 11, 12
-                )
-            )
-        );
+            g2.setColor(
+                new Color(20, 68, 65, 30)
+            );
 
-        JLabel lblJudul =
-            new JLabel(judul);
+            g2.fillRoundRect(
+                3, 5,
+                getWidth() - 9,
+                getHeight() - 9,
+                22, 22
+            );
 
-        lblJudul.setForeground(
-            new Color(30, 136, 120)
-        );
+            // BACKGROUND CARD: variasi mint lembut agar tidak monoton.
+            Color cardColor;
+            if (judul.contains("ANTREAN")) {
+                cardColor = new Color(229, 246, 242);
+            } else if (judul.contains("AKUN")) {
+                cardColor = new Color(235, 241, 253);
+            } else {
+                cardColor = new Color(255, 255, 255);
+            }
 
-        lblJudul.setFont(
-            new Font("Arial", Font.BOLD, 14)
-        );
+            g2.setColor(cardColor);
 
-        JLabel lblDeskripsi = new JLabel(
+            g2.fillRoundRect(
+                0, 0,
+                getWidth() - 9,
+                getHeight() - 10,
+                22, 22
+            );
 
-            "<html><div style='width:100%'>"
+            // GARIS TEPI
 
-            + deskripsi
+            g2.setColor(
+                new Color(211, 231, 225)
+            );
 
-            + "</div></html>"
-        );
+            g2.drawRoundRect(
+                0, 0,
+                getWidth() - 9,
+                getHeight() - 10,
+                22, 22
+            );
 
-        lblDeskripsi.setForeground(
-            new Color(65, 75, 80)
-        );
+            g2.dispose();
 
-        lblDeskripsi.setFont(
-            new Font("Arial", Font.PLAIN, 11)
-        );
+            super.paintComponent(g);
+        }
+    };
 
-        kartu.add(
-            lblJudul,
-            BorderLayout.NORTH
-        );
+    kartu.setOpaque(false);
 
-        kartu.add(
-            lblDeskripsi,
-            BorderLayout.CENTER
-        );
+    kartu.setBorder(
+        BorderFactory.createEmptyBorder(
+            19, 18, 19, 23
+        )
+    );
 
-        return kartu;
-    }
+    // JUDUL CARD
+
+    JLabel lblJudul = new JLabel(judul);
+
+    lblJudul.setForeground(
+        new Color(20, 125, 115)
+    );
+
+    lblJudul.setFont(
+        new Font(
+            "Segoe UI",
+            Font.BOLD,
+            15
+        )
+    );
+
+    // DESKRIPSI CARD
+
+    JLabel lblDeskripsi = new JLabel(
+        "<html><div style='width:100%'>"
+        + deskripsi
+        + "</div></html>"
+    );
+
+    lblDeskripsi.setForeground(
+        new Color(85, 101, 110)
+    );
+
+    lblDeskripsi.setFont(
+        new Font(
+            "Segoe UI",
+            Font.PLAIN,
+            12
+        )
+    );
+
+    kartu.add(
+        lblJudul,
+        BorderLayout.NORTH
+    );
+
+    kartu.add(
+        lblDeskripsi,
+        BorderLayout.CENTER
+    );
+
+    return kartu;
+}
+
 
     // =========================================
     // SAPAAN DINAMIS BERDASARKAN AKUN LOGIN

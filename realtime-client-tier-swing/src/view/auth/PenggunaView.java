@@ -1,8 +1,8 @@
-
 package view.auth;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 import javax.swing.table.TableRowSorter;
 
 import java.awt.*;
@@ -48,147 +48,218 @@ public class PenggunaView extends JPanel {
 
     private void buatTampilan() {
 
+        setLayout(new BorderLayout(0, 16));
+        setBackground(new Color(241, 247, 246));
+        setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
+
+        // HEADER HALAMAN
         JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
 
-        header.setBackground(Color.WHITE);
+        JPanel judulPanel = new JPanel();
+        judulPanel.setOpaque(false);
+        judulPanel.setLayout(new BoxLayout(judulPanel, BoxLayout.Y_AXIS));
 
-        header.setBorder(
-            BorderFactory.createEmptyBorder(20, 25, 20, 25)
+        JLabel judul = new JLabel("Manajemen Akun Pengguna");
+        judul.setFont(new Font("Segoe UI", Font.BOLD, 27));
+        judul.setForeground(new Color(27, 69, 72));
+
+        JLabel subjudul = new JLabel(
+            "Kelola akun, identitas pengguna, peran, dan status akses aplikasi SANTIK."
         );
+        subjudul.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        subjudul.setForeground(new Color(105, 126, 132));
 
-        JLabel judul = new JLabel(
-            "MANAJEMEN AKUN PENGGUNA"
-        );
+        judulPanel.add(judul);
+        judulPanel.add(Box.createVerticalStrut(4));
+        judulPanel.add(subjudul);
+        header.add(judulPanel, BorderLayout.WEST);
 
-        judul.setFont(
-            new Font("Arial", Font.BOLD, 27)
-        );
-
-        header.add(judul, BorderLayout.WEST);
-
+        JLabel penanda = new JLabel("  MANAJEMEN AKUN  ");
+        penanda.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        penanda.setForeground(new Color(17, 105, 96));
+        penanda.setOpaque(true);
+        penanda.setBackground(new Color(218, 241, 235));
+        penanda.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(190, 225, 216), 1, true),
+            BorderFactory.createEmptyBorder(7, 9, 7, 9)
+        ));
+        header.add(penanda, BorderLayout.EAST);
         add(header, BorderLayout.NORTH);
 
-        JPanel utama = new JPanel(new BorderLayout(10, 10));
+        // AREA UTAMA
+        JPanel utama = new JPanel(new BorderLayout(0, 13));
+        utama.setOpaque(false);
 
-        utama.setBorder(
-            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        // PANEL PENCARIAN
+        JPanel pencarian = buatKartuUI(new BorderLayout(12, 0));
+        JPanel infoCari = new JPanel();
+        infoCari.setOpaque(false);
+        infoCari.setLayout(new BoxLayout(infoCari, BoxLayout.Y_AXIS));
+
+        JLabel labelCari = new JLabel("Cari akun pengguna");
+        labelCari.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        labelCari.setForeground(new Color(48, 70, 75));
+
+        JLabel petunjukCari = new JLabel(
+            "Cari berdasarkan username, nama lengkap, role, atau status akun."
         );
+        petunjukCari.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        petunjukCari.setForeground(new Color(120, 137, 142));
 
-        utama.setBackground(
-            new Color(245, 248, 250)
-        );
+        infoCari.add(labelCari);
+        infoCari.add(Box.createVerticalStrut(3));
+        infoCari.add(petunjukCari);
 
-        // PENCARIAN
+        JPanel kontrolCari = new JPanel(new BorderLayout(8, 0));
+        kontrolCari.setOpaque(false);
 
-        JPanel pencarian = new JPanel(
-            new FlowLayout(FlowLayout.LEFT)
-        );
-
-        pencarian.setBackground(
-            new Color(245, 248, 250)
-        );
-
-        pencarian.add(new JLabel("Cari Akun:"));
-
-        txtCari = new JTextField(25);
+        txtCari = new JTextField(23);
+        txtCari.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        txtCari.setForeground(new Color(42, 57, 65));
+        txtCari.setBackground(Color.WHITE);
+        txtCari.setPreferredSize(new Dimension(260, 40));
+        txtCari.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(210, 226, 226), 1, true),
+            BorderFactory.createEmptyBorder(8, 12, 8, 12)
+        ));
 
         JButton btnCari = new JButton("Cari");
         JButton btnRefresh = new JButton("Refresh");
+        aturTombolUI(btnCari, new Color(20, 125, 115), Color.WHITE);
+        aturTombolUI(btnRefresh, new Color(239, 244, 246), new Color(72, 91, 99));
 
-        pencarian.add(txtCari);
-        pencarian.add(btnCari);
-        pencarian.add(btnRefresh);
+        JPanel tombolCari = new JPanel(new FlowLayout(FlowLayout.RIGHT, 7, 0));
+        tombolCari.setOpaque(false);
+        tombolCari.add(btnCari);
+        tombolCari.add(btnRefresh);
 
-        // TABEL
+        kontrolCari.add(txtCari, BorderLayout.CENTER);
+        kontrolCari.add(tombolCari, BorderLayout.EAST);
+        pencarian.add(infoCari, BorderLayout.CENTER);
+        pencarian.add(kontrolCari, BorderLayout.EAST);
 
+        // TABEL - MODEL DAN KOLOM TETAP DIPERTAHANKAN
         model = new DefaultTableModel(
             new String[] {
-                "ID Pengguna",
-                "Username",
-                "Nama Lengkap",
-                "Role",
-                "Status",
-                "Tanggal Dibuat",
-                "ID Role"
-            },
-            0
+                "ID Pengguna", "Username", "Nama Lengkap", "Role",
+                "Status", "Tanggal Dibuat", "ID Role"
+            }, 0
         ) {
             @Override
-            public boolean isCellEditable(
-                int row,
-                int column
-            ) {
+            public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
 
         tabel = new JTable(model);
+        tabel.setRowHeight(42);
+        tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tabel.setForeground(new Color(48, 65, 70));
+        tabel.setBackground(Color.WHITE);
+        tabel.setSelectionBackground(new Color(218, 241, 235));
+        tabel.setSelectionForeground(new Color(27, 69, 72));
+        tabel.setGridColor(new Color(231, 238, 238));
+        tabel.setShowVerticalLines(false);
+        tabel.setShowHorizontalLines(true);
+        tabel.setFillsViewportHeight(true);
+        tabel.setIntercellSpacing(new Dimension(0, 1));
 
-        tabel.setRowHeight(32);
+        JTableHeader headerTabel = tabel.getTableHeader();
+        headerTabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        headerTabel.setForeground(new Color(45, 76, 78));
+        headerTabel.setBackground(new Color(229, 243, 240));
+        headerTabel.setPreferredSize(new Dimension(0, 44));
+        headerTabel.setReorderingAllowed(false);
 
-        tabel.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
-        );
-
-        tabel.setFont(
-            new Font("Arial", Font.PLAIN, 13)
-        );
-
-        tabel.getTableHeader().setFont(
-            new Font("Arial", Font.BOLD, 13)
-        );
-
-        // ID Role tetap tersimpan di model,
-        // tetapi tidak ditampilkan pada tabel.
-
-        tabel.removeColumn(
-            tabel.getColumnModel().getColumn(6)
-        );
+        // ID Role tetap berada di model untuk proses ubah akun,
+        // tetapi kolomnya tidak ditampilkan kepada pengguna.
+        tabel.removeColumn(tabel.getColumnModel().getColumn(6));
 
         JScrollPane scroll = new JScrollPane(tabel);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+
+        JPanel panelTabel = buatKartuUI(new BorderLayout());
+        panelTabel.add(scroll, BorderLayout.CENTER);
 
         // TOMBOL AKSI
-
-        JPanel aksi = new JPanel(
-            new FlowLayout(FlowLayout.RIGHT, 10, 10)
+        JPanel aksi = buatKartuUI(
+            new FlowLayout(FlowLayout.RIGHT, 9, 8)
         );
-
-        aksi.setBackground(Color.WHITE);
 
         JButton btnTambah = new JButton("Tambah Akun");
         JButton btnDetail = new JButton("Detail");
         JButton btnUbah = new JButton("Ubah Akun");
+        JButton btnStatus = new JButton("Nonaktifkan / Aktifkan");
 
-        JButton btnStatus = new JButton(
-            "Nonaktifkan / Aktifkan"
-        );
+        aturTombolUI(btnTambah, new Color(20, 125, 115), Color.WHITE);
+        aturTombolUI(btnDetail, new Color(229, 242, 240), new Color(35, 91, 86));
+        aturTombolUI(btnUbah, new Color(226, 237, 250), new Color(45, 91, 150));
+        aturTombolUI(btnStatus, new Color(255, 245, 224), new Color(153, 103, 30));
 
         aksi.add(btnTambah);
         aksi.add(btnDetail);
         aksi.add(btnUbah);
         aksi.add(btnStatus);
 
-        utama.add(pencarian, BorderLayout.NORTH);
-        utama.add(scroll, BorderLayout.CENTER);
-        utama.add(aksi, BorderLayout.SOUTH);
+        JPanel areaTabel = new JPanel(new BorderLayout(0, 8));
+        areaTabel.setOpaque(false);
+        areaTabel.add(panelTabel, BorderLayout.CENTER);
+        areaTabel.add(aksi, BorderLayout.SOUTH);
 
+        utama.add(pencarian, BorderLayout.NORTH);
+        utama.add(areaTabel, BorderLayout.CENTER);
         add(utama, BorderLayout.CENTER);
 
-        // EVENT
-
+        // EVENT ASLI - TIDAK DIUBAH
         btnCari.addActionListener(e -> cariAkun());
-
         txtCari.addActionListener(e -> cariAkun());
-
         btnRefresh.addActionListener(e -> muatData());
-
         btnTambah.addActionListener(e -> tambahAkun());
-
         btnDetail.addActionListener(e -> detailAkun());
-
         btnUbah.addActionListener(e -> ubahAkun());
-
         btnStatus.addActionListener(e -> ubahStatusAkun());
+    }
+
+    // Card putih dengan sudut membulat dan bayangan lembut.
+    private JPanel buatKartuUI(java.awt.LayoutManager layout) {
+        JPanel panel = new JPanel(layout) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+                );
+                g2.setColor(new Color(34, 78, 79, 20));
+                g2.fillRoundRect(3, 5, getWidth() - 7, getHeight() - 7, 18, 18);
+                g2.setColor(Color.WHITE);
+                g2.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 10, 18, 18);
+                g2.setColor(new Color(224, 235, 234));
+                g2.drawRoundRect(0, 0, getWidth() - 8, getHeight() - 10, 18, 18);
+                g2.dispose();
+            }
+        };
+        panel.setOpaque(false);
+        panel.setBorder(BorderFactory.createEmptyBorder(13, 16, 13, 16));
+        return panel;
+    }
+
+    private void aturTombolUI(JButton tombol, Color latar, Color teks) {
+        tombol.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        tombol.setForeground(teks);
+        tombol.setBackground(latar);
+        tombol.setFocusPainted(false);
+        tombol.setBorderPainted(false);
+        tombol.setOpaque(true);
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        tombol.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 232, 231), 1, true),
+            BorderFactory.createEmptyBorder(9, 15, 9, 15)
+        ));
     }
 
     // =====================================

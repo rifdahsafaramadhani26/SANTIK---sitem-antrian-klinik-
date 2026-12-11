@@ -2,6 +2,7 @@ package view.kunjungan;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
 
 import java.awt.*;
 import java.time.LocalDate;
@@ -45,54 +46,83 @@ public class KunjunganView extends JPanel {
         new ArrayList<>();
 
     public KunjunganView() {
+        setLayout(new BorderLayout(0, 16));
+        setBackground(new Color(242, 248, 248));
+        setBorder(BorderFactory.createEmptyBorder(22, 24, 20, 24));
 
-        setLayout(new BorderLayout(10, 10));
-        setBackground(Color.WHITE);
+        // Header halaman
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
 
-        JLabel judul = new JLabel(
-            "PENDAFTARAN KUNJUNGAN PASIEN"
+        JPanel judulPanel = new JPanel();
+        judulPanel.setOpaque(false);
+        judulPanel.setLayout(new BoxLayout(judulPanel, BoxLayout.Y_AXIS));
+
+        JLabel judul = new JLabel("Pendaftaran Kunjungan");
+        judul.setFont(new Font("Segoe UI", Font.BOLD, 27));
+        judul.setForeground(new Color(27, 69, 72));
+
+        JLabel subjudul = new JLabel(
+            "Daftarkan kunjungan pasien dan kelola informasi jadwal pemeriksaan."
         );
+        subjudul.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        subjudul.setForeground(new Color(105, 126, 132));
 
-        judul.setFont(
-            new Font("Arial", Font.BOLD, 22)
+        judulPanel.add(judul);
+        judulPanel.add(Box.createVerticalStrut(4));
+        judulPanel.add(subjudul);
+
+        JLabel penanda = new JLabel("  LAYANAN KUNJUNGAN  ");
+        penanda.setFont(new Font("Segoe UI", Font.BOLD, 11));
+        penanda.setForeground(new Color(17, 105, 96));
+        penanda.setOpaque(true);
+        penanda.setBackground(new Color(218, 241, 235));
+        penanda.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(190, 225, 216), 1, true),
+            BorderFactory.createEmptyBorder(7, 9, 7, 9)
+        ));
+
+        header.add(judulPanel, BorderLayout.WEST);
+        header.add(penanda, BorderLayout.EAST);
+        add(header, BorderLayout.NORTH);
+
+        JPanel panelUtama = new JPanel(new BorderLayout(0, 14));
+        panelUtama.setOpaque(false);
+
+        // Card form pendaftaran
+        JPanel cardForm = buatKartuUI(new BorderLayout(0, 12));
+        cardForm.setBorder(BorderFactory.createEmptyBorder(17, 19, 17, 19));
+
+        JPanel formHeader = new JPanel();
+        formHeader.setOpaque(false);
+        formHeader.setLayout(new BoxLayout(formHeader, BoxLayout.Y_AXIS));
+
+        JLabel judulForm = new JLabel("Informasi Pendaftaran");
+        judulForm.setFont(new Font("Segoe UI", Font.BOLD, 17));
+        judulForm.setForeground(new Color(38, 73, 75));
+
+        JLabel deskripsiForm = new JLabel(
+            "Lengkapi data pasien, poli tujuan, dokter, dan jadwal kunjungan."
         );
+        deskripsiForm.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        deskripsiForm.setForeground(new Color(112, 132, 136));
 
-        judul.setBorder(
-            BorderFactory.createEmptyBorder(
-                20, 20, 10, 20
-            )
-        );
+        formHeader.add(judulForm);
+        formHeader.add(Box.createVerticalStrut(4));
+        formHeader.add(deskripsiForm);
 
-        add(judul, BorderLayout.NORTH);
-
-        JPanel panelUtama = new JPanel(
-            new BorderLayout(10, 10)
-        );
-
-        panelUtama.setBackground(Color.WHITE);
-
-        panelUtama.setBorder(
-            BorderFactory.createEmptyBorder(
-                10, 20, 20, 20
-            )
-        );
-
-        JPanel form = new JPanel(
-            new GridLayout(0, 2, 10, 10)
-        );
-
-        form.setBackground(Color.WHITE);
+        JPanel form = new JPanel(new GridLayout(0, 2, 14, 12));
+        form.setOpaque(false);
+        form.setBorder(BorderFactory.createEmptyBorder(5, 0, 4, 0));
 
         txtNamaPasien = new JTextField();
         txtNamaPasien.setEditable(false);
-
         txtTanggal = new JTextField();
         txtKeluhan = new JTextField();
 
         cbPoli = new JComboBox<>();
         cbDokter = new JComboBox<>();
         cbJadwal = new JComboBox<>();
-
         cbJadwal.setEnabled(false);
 
         btnCariPasien = new JButton("Cari Pasien");
@@ -102,48 +132,27 @@ public class KunjunganView extends JPanel {
         btnBatalkan = new JButton("Batalkan Kunjungan");
         btnRefresh = new JButton("Refresh");
 
-        JPanel panelPasien = new JPanel(
-            new BorderLayout(5, 0)
-        );
+        JPanel panelPasien = new JPanel(new BorderLayout(8, 0));
+        panelPasien.setOpaque(false);
+        panelPasien.add(txtNamaPasien, BorderLayout.CENTER);
+        panelPasien.add(btnCariPasien, BorderLayout.EAST);
 
-        panelPasien.setBackground(Color.WHITE);
+        tambahFieldForm(form, "Nama Pasien", panelPasien);
+        tambahFieldForm(form, "Poli Tujuan", cbPoli);
+        tambahFieldForm(form, "Dokter", cbDokter);
+        tambahFieldForm(form, "Jadwal Praktik", cbJadwal);
+        tambahFieldForm(form, "Tanggal Kunjungan (YYYY-MM-DD)", txtTanggal);
+        tambahFieldForm(form, "Keluhan Singkat", txtKeluhan);
 
-        panelPasien.add(
-            txtNamaPasien,
-            BorderLayout.CENTER
-        );
+        JPanel tombol = new JPanel(new FlowLayout(FlowLayout.LEFT, 9, 4));
+        tombol.setOpaque(false);
 
-        panelPasien.add(
-            btnCariPasien,
-            BorderLayout.EAST
-        );
-
-        form.add(new JLabel("Nama Pasien:"));
-        form.add(panelPasien);
-
-        form.add(new JLabel("Poli Tujuan:"));
-        form.add(cbPoli);
-
-        form.add(new JLabel("Dokter:"));
-        form.add(cbDokter);
-
-        form.add(new JLabel("Jadwal Praktik:"));
-        form.add(cbJadwal);
-
-        form.add(
-            new JLabel("Tanggal Kunjungan (YYYY-MM-DD):")
-        );
-
-        form.add(txtTanggal);
-
-        form.add(new JLabel("Keluhan Singkat:"));
-        form.add(txtKeluhan);
-
-        JPanel tombol = new JPanel(
-            new FlowLayout(FlowLayout.LEFT)
-        );
-
-        tombol.setBackground(Color.WHITE);
+        aturTombolUI(btnCariPasien, new Color(229, 242, 240), new Color(35, 91, 86));
+        aturTombolUI(btnMuatJadwal, new Color(226, 237, 250), new Color(45, 91, 150));
+        aturTombolUI(btnDaftar, new Color(20, 125, 115), Color.WHITE);
+        aturTombolUI(btnRiwayat, new Color(229, 242, 240), new Color(35, 91, 86));
+        aturTombolUI(btnBatalkan, new Color(251, 232, 231), new Color(174, 65, 62));
+        aturTombolUI(btnRefresh, new Color(239, 244, 246), new Color(72, 91, 99));
 
         tombol.add(btnMuatJadwal);
         tombol.add(btnDaftar);
@@ -151,62 +160,132 @@ public class KunjunganView extends JPanel {
         tombol.add(btnBatalkan);
         tombol.add(btnRefresh);
 
-        JPanel bagianAtas = new JPanel(
-            new BorderLayout(5, 10)
+        cardForm.add(formHeader, BorderLayout.NORTH);
+        cardForm.add(form, BorderLayout.CENTER);
+        cardForm.add(tombol, BorderLayout.SOUTH);
+
+        // Card daftar/riwayat kunjungan
+        JPanel cardRiwayat = buatKartuUI(new BorderLayout(0, 10));
+        cardRiwayat.setBorder(BorderFactory.createEmptyBorder(13, 15, 13, 15));
+
+        JPanel headerRiwayat = new JPanel();
+        headerRiwayat.setOpaque(false);
+        headerRiwayat.setLayout(new BoxLayout(headerRiwayat, BoxLayout.Y_AXIS));
+
+        JLabel judulRiwayat = new JLabel("Daftar Kunjungan");
+        judulRiwayat.setFont(new Font("Segoe UI", Font.BOLD, 16));
+        judulRiwayat.setForeground(new Color(38, 73, 75));
+
+        JLabel keteranganRiwayat = new JLabel(
+            "Data kunjungan pasien yang ditampilkan dari sistem."
         );
+        keteranganRiwayat.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        keteranganRiwayat.setForeground(new Color(120, 137, 142));
 
-        bagianAtas.setBackground(Color.WHITE);
-
-        bagianAtas.add(form, BorderLayout.CENTER);
-        bagianAtas.add(tombol, BorderLayout.SOUTH);
+        headerRiwayat.add(judulRiwayat);
+        headerRiwayat.add(Box.createVerticalStrut(3));
+        headerRiwayat.add(keteranganRiwayat);
 
         String[] kolom = {
-            "ID Kunjungan",
-            "ID Pasien",
-            "Dokter",
-            "Poli",
-            "Hari",
-            "Tanggal",
-            "Jam Mulai",
-            "Jam Selesai",
-            "Keluhan",
-            "Status"
+            "ID Kunjungan", "ID Pasien", "Dokter", "Poli", "Hari",
+            "Tanggal", "Jam Mulai", "Jam Selesai", "Keluhan", "Status"
         };
 
         model = new DefaultTableModel(kolom, 0) {
-
             @Override
-            public boolean isCellEditable(
-                int row,
-                int column
-            ) {
+            public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
 
         tabel = new JTable(model);
+        tabel.setRowHeight(39);
+        tabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+        tabel.setForeground(new Color(48, 65, 70));
+        tabel.setBackground(Color.WHITE);
+        tabel.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        tabel.setSelectionBackground(new Color(218, 241, 235));
+        tabel.setSelectionForeground(new Color(27, 69, 72));
+        tabel.setGridColor(new Color(231, 238, 238));
+        tabel.setShowVerticalLines(false);
+        tabel.setShowHorizontalLines(true);
+        tabel.setFillsViewportHeight(true);
+        tabel.setIntercellSpacing(new Dimension(0, 1));
 
-        tabel.setRowHeight(25);
-
-        tabel.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
-        );
+        JTableHeader headerTabel = tabel.getTableHeader();
+        headerTabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        headerTabel.setForeground(new Color(45, 76, 78));
+        headerTabel.setBackground(new Color(229, 243, 240));
+        headerTabel.setPreferredSize(new Dimension(0, 43));
+        headerTabel.setReorderingAllowed(false);
 
         JScrollPane scroll = new JScrollPane(tabel);
+        scroll.setBorder(BorderFactory.createEmptyBorder());
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
 
-        panelUtama.add(
-            bagianAtas,
-            BorderLayout.NORTH
-        );
+        cardRiwayat.add(headerRiwayat, BorderLayout.NORTH);
+        cardRiwayat.add(scroll, BorderLayout.CENTER);
 
-        panelUtama.add(
-            scroll,
-            BorderLayout.CENTER
-        );
-
+        panelUtama.add(cardForm, BorderLayout.NORTH);
+        panelUtama.add(cardRiwayat, BorderLayout.CENTER);
         add(panelUtama, BorderLayout.CENTER);
 
+        // Akses awal tetap sama seperti kode asli.
         aturAksesTampilan(false);
+    }
+
+    private void tambahFieldForm(
+        JPanel form,
+        String teks,
+        JComponent komponen
+    ) {
+        JPanel kolom = new JPanel(new BorderLayout(0, 6));
+        kolom.setOpaque(false);
+
+        JLabel label = new JLabel(teks);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        label.setForeground(new Color(67, 89, 93));
+
+        kolom.add(label, BorderLayout.NORTH);
+        kolom.add(komponen, BorderLayout.CENTER);
+        form.add(kolom);
+    }
+
+    private JPanel buatKartuUI(java.awt.LayoutManager layout) {
+        JPanel panel = new JPanel(layout) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+                );
+                g2.setColor(new Color(34, 78, 79, 20));
+                g2.fillRoundRect(3, 5, getWidth() - 7, getHeight() - 7, 18, 18);
+                g2.setColor(Color.WHITE);
+                g2.fillRoundRect(0, 0, getWidth() - 8, getHeight() - 10, 18, 18);
+                g2.setColor(new Color(224, 235, 234));
+                g2.drawRoundRect(0, 0, getWidth() - 8, getHeight() - 10, 18, 18);
+                g2.dispose();
+            }
+        };
+        panel.setOpaque(false);
+        return panel;
+    }
+
+    private void aturTombolUI(JButton tombol, Color latar, Color teks) {
+        tombol.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        tombol.setForeground(teks);
+        tombol.setBackground(latar);
+        tombol.setFocusPainted(false);
+        tombol.setBorderPainted(false);
+        tombol.setOpaque(true);
+        tombol.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        tombol.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(220, 232, 231), 1, true),
+            BorderFactory.createEmptyBorder(9, 13, 9, 13)
+        ));
     }
 
     // =========================================

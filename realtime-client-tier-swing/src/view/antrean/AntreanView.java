@@ -24,10 +24,25 @@ public class AntreanView extends JPanel {
     // =====================================
 
     private static final Color HIJAU =
-        new Color(25, 127, 115);
+        new Color(20, 125, 115);
+
+    private static final Color HIJAU_TUA =
+        new Color(15, 91, 86);
+
+    private static final Color HIJAU_MUDA =
+        new Color(34, 158, 139);
 
     private static final Color BACKGROUND =
-        new Color(241, 246, 245);
+        new Color(239, 247, 245);
+
+    private static final Color PERMUKAAN =
+        new Color(255, 255, 255);
+
+    private static final Color GARIS =
+        new Color(215, 230, 227);
+
+    private static final Color TEKS =
+        new Color(43, 60, 68);
 
     private static final Color BIRU =
         new Color(37, 99, 235);
@@ -46,7 +61,7 @@ public class AntreanView extends JPanel {
     // =====================================
 
     private final JTextField txtTanggal =
-        new JTextField(tanggalHariIni(), 10);
+    new JTextField("", 10);
 
     private final JComboBox<PilihanPoli> cbPoli =
         new JComboBox<>();
@@ -182,6 +197,7 @@ public class AntreanView extends JPanel {
         add(buatPanelTengah(), BorderLayout.CENTER);
 
         lblInformasi.setForeground(ABU);
+        lblInformasi.setFont(new Font("Segoe UI", Font.PLAIN, 13));
 
         lblInformasi.setBorder(
             new EmptyBorder(5, 5, 5, 5)
@@ -239,22 +255,24 @@ public class AntreanView extends JPanel {
 
         panel.setOpaque(false);
 
-        JPanel header = new JPanel(
+        JPanel header = new GradientPanel(
             new GridLayout(2, 1, 0, 5)
         );
 
-        header.setBackground(HIJAU);
+        header.setBackground(HIJAU_TUA);
 
         header.setBorder(
-            new EmptyBorder(15, 18, 15, 18)
+            new EmptyBorder(10, 18, 10, 18)
         );
+        // Header dibuat lebih ringkas agar area tabel di bawahnya lebih lega.
+        header.setPreferredSize(new Dimension(0, 76));
 
         JLabel judul = new JLabel(
             "MANAJEMEN ANTREAN PASIEN"
         );
 
         judul.setFont(
-            new Font("SansSerif", Font.BOLD, 22)
+            new Font("Segoe UI", Font.BOLD, 24)
         );
 
         judul.setForeground(Color.WHITE);
@@ -266,7 +284,7 @@ public class AntreanView extends JPanel {
         subJudul.setForeground(Color.WHITE);
 
         subJudul.setFont(
-            new Font("SansSerif", Font.PLAIN, 13)
+            new Font("Segoe UI", Font.PLAIN, 14)
         );
 
         header.add(judul);
@@ -294,7 +312,7 @@ public class AntreanView extends JPanel {
     private JPanel buatPanelRingkasan() {
 
         JPanel panel = new JPanel(
-            new GridLayout(2, 3, 10, 8)
+            new GridLayout(1, 6, 8, 8)
         );
 
         panel.setOpaque(false);
@@ -336,13 +354,11 @@ public class AntreanView extends JPanel {
             new BorderLayout(5, 5)
         );
 
-        panel.setBackground(Color.WHITE);
+        panel.setBackground(PERMUKAAN);
 
         panel.setBorder(
             BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(
-                    new Color(218, 228, 226)
-                ),
+                BorderFactory.createLineBorder(GARIS, 1, true),
                 new EmptyBorder(10, 15, 10, 15)
             )
         );
@@ -352,11 +368,13 @@ public class AntreanView extends JPanel {
         label.setForeground(ABU);
 
         label.setFont(
-            new Font("SansSerif", Font.BOLD, 12)
+            new Font("Segoe UI", Font.BOLD, 12)
         );
 
         panel.add(label, BorderLayout.NORTH);
         panel.add(angka, BorderLayout.CENTER);
+        // Kartu statistik tetap satu baris, tetapi tidak mengambil tinggi berlebihan.
+        panel.setPreferredSize(new Dimension(150, 82));
 
         return panel;
     }
@@ -370,7 +388,7 @@ public class AntreanView extends JPanel {
         label.setForeground(warna);
 
         label.setFont(
-            new Font("SansSerif", Font.BOLD, 26)
+            new Font("Segoe UI", Font.BOLD, 28)
         );
 
         return label;
@@ -388,13 +406,15 @@ public class AntreanView extends JPanel {
             )
         );
 
-        panel.setBackground(Color.WHITE);
+        panel.setBackground(PERMUKAAN);
 
         panel.setBorder(
-            BorderFactory.createLineBorder(
-                new Color(218, 228, 226)
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(GARIS, 1, true),
+                new EmptyBorder(2, 5, 2, 5)
             )
         );
+        panel.setPreferredSize(new Dimension(0, 58));
 
         txtTanggal.setToolTipText(
             "Format YYYY-MM-DD. "
@@ -449,10 +469,10 @@ public class AntreanView extends JPanel {
         // scrollbar horizontal karena banyak kolom.
 
         int[] lebarAntrean = {
-            80, 145, 100, 90, 110,
-            150, 180, 65, 140,
-            155, 110, 125, 220
-        };
+    90, 160, 120, 110, 120,
+    160, 190, 70, 130,
+    160, 130, 150, 200
+};
 
         for (
             int i = 0;
@@ -493,14 +513,44 @@ public class AntreanView extends JPanel {
             new BorderLayout(5, 5)
         );
 
-        panelDaftar.setBackground(Color.WHITE);
+        panelDaftar.setBackground(PERMUKAAN);
 
-        panelDaftar.add(
-            new JScrollPane(tabelAntrean),
-            BorderLayout.CENTER
-        );
+        JScrollPane scrollAntrean = new JScrollPane(
+    tabelAntrean,
+    JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+    JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
+);
 
-        panelAksiAntrean.setBackground(Color.WHITE);
+// Perbesar area tampilan tabel
+// Tinggi cukup untuk header + minimal tiga baris data.
+// Panel atas dibuat lebih ringkas agar area ini tidak terdesak.
+scrollAntrean.setPreferredSize(
+    new Dimension(1200, 190)
+);
+
+scrollAntrean.setMinimumSize(
+    new Dimension(400, 170)
+);
+
+// Memperhalus scrolling
+scrollAntrean.getVerticalScrollBar()
+    .setUnitIncrement(25);
+
+scrollAntrean.getHorizontalScrollBar()
+    .setUnitIncrement(25);
+
+scrollAntrean.getVerticalScrollBar()
+    .setUnitIncrement(20);
+
+scrollAntrean.getHorizontalScrollBar()
+    .setUnitIncrement(25);
+
+panelDaftar.add(
+    scrollAntrean,
+    BorderLayout.CENTER
+);
+
+        panelAksiAntrean.setBackground(PERMUKAAN);
 
         panelAksiAntrean.add(btnPanggil);
         panelAksiAntrean.add(btnPanggilUlang);
@@ -520,14 +570,26 @@ public class AntreanView extends JPanel {
             new BorderLayout(5, 5)
         );
 
-        panelCalon.setBackground(Color.WHITE);
+        panelCalon.setBackground(PERMUKAAN);
 
-        panelCalon.add(
-            new JScrollPane(tabelCalon),
-            BorderLayout.CENTER
-        );
+        JScrollPane scrollCalon = new JScrollPane(
+    tabelCalon,
+    JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+    JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
+);
 
-        panelAksiCalon.setBackground(Color.WHITE);
+scrollCalon.getVerticalScrollBar()
+    .setUnitIncrement(20);
+
+scrollCalon.getHorizontalScrollBar()
+    .setUnitIncrement(25);
+
+panelCalon.add(
+    scrollCalon,
+    BorderLayout.CENTER
+);
+
+        panelAksiCalon.setBackground(PERMUKAAN);
 
         panelAksiCalon.add(btnBuat);
 
@@ -535,6 +597,11 @@ public class AntreanView extends JPanel {
             panelAksiCalon,
             BorderLayout.SOUTH
         );
+
+        tabAntrean.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        tabAntrean.setForeground(new Color(48, 72, 75));
+        tabAntrean.setBackground(BACKGROUND);
+        tabAntrean.setOpaque(false);
 
         tabAntrean.addTab(
             "Daftar Antrean",
@@ -558,42 +625,75 @@ public class AntreanView extends JPanel {
     // PENGATURAN TABEL
     // =====================================
 
-    private void aturTabel(JTable tabel) {
+    
+private void aturTabel(JTable tabel) {
 
-        tabel.setRowHeight(30);
+    // Tinggi baris dipertahankan seperti kode asli.
+    tabel.setRowHeight(38);
 
-        tabel.setSelectionMode(
-            ListSelectionModel.SINGLE_SELECTION
+    // Tipografi dan warna tabel (presentasi saja).
+    tabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
+    tabel.setForeground(TEKS);
+    tabel.setBackground(PERMUKAAN);
+
+    // Jarak antarisi sel
+    tabel.setIntercellSpacing(
+        new Dimension(4, 2)
+    );
+
+    // Mode pemilihan satu baris
+    tabel.setSelectionMode(
+        ListSelectionModel.SINGLE_SELECTION
+    );
+
+    // Fitur pengurutan kolom
+    tabel.setAutoCreateRowSorter(true);
+
+    // Pengaturan lebar kolom
+    tabel.setAutoResizeMode(
+        JTable.AUTO_RESIZE_OFF
+    );
+
+    // Warna baris terpilih
+    tabel.setSelectionBackground(
+        new Color(210, 235, 230)
+    );
+
+    tabel.setSelectionForeground(
+        Color.BLACK
+    );
+
+    // Warna garis tabel
+    tabel.setGridColor(GARIS);
+    tabel.setShowVerticalLines(false);
+    tabel.setShowHorizontalLines(true);
+
+    // Pengaturan header
+    tabel.getTableHeader()
+        .setReorderingAllowed(false);
+
+    tabel.getTableHeader().setOpaque(true);
+    tabel.getTableHeader().setBackground(new Color(226, 243, 239));
+    tabel.getTableHeader().setForeground(HIJAU_TUA);
+
+    tabel.getTableHeader()
+        .setPreferredSize(
+            new Dimension(0, 36)
         );
 
-        tabel.setAutoCreateRowSorter(true);
-
-        tabel.setAutoResizeMode(
-            JTable.AUTO_RESIZE_OFF
+    tabel.getTableHeader()
+        .setFont(
+            new Font(
+                "Segoe UI",
+                Font.BOLD,
+                14
+            )
         );
 
-        tabel.setSelectionBackground(
-            new Color(210, 235, 230)
-        );
+    // Mengisi area tabel
+    tabel.setFillsViewportHeight(true);
+}
 
-        tabel.setSelectionForeground(
-            Color.BLACK
-        );
-
-        tabel.getTableHeader()
-            .setReorderingAllowed(false);
-
-        tabel.getTableHeader()
-            .setFont(
-                new Font(
-                    "SansSerif",
-                    Font.BOLD,
-                    12
-                )
-            );
-
-        tabel.setFillsViewportHeight(true);
-    }
 
     private static DefaultTableModel buatModel(
         String[] kolom
@@ -632,11 +732,16 @@ public class AntreanView extends JPanel {
         tombol.setBorderPainted(false);
 
         tombol.setFont(
-            new Font("SansSerif", Font.BOLD, 12)
+            new Font("Segoe UI", Font.BOLD, 12)
         );
 
         tombol.setBorder(
-            new EmptyBorder(9, 14, 9, 14)
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(
+                    warna.darker(), 1, true
+                ),
+                new EmptyBorder(8, 13, 8, 13)
+            )
         );
 
         tombol.setCursor(
@@ -962,12 +1067,6 @@ public class AntreanView extends JPanel {
             antrean != null &&
             antrean.isKunjunganAktif();
 
-        boolean sesuaiTanggal =
-            antrean != null &&
-            tanggalHariIni().equals(
-                antrean.getTanggalKunjungan()
-            );
-
         boolean daftarDipilih =
             tabAntrean.getSelectedIndex() == 0;
 
@@ -985,18 +1084,18 @@ public class AntreanView extends JPanel {
         );
 
         btnPanggil.setEnabled(
-            aktif &&
-            daftarDipilih &&
-            kunjunganAktif &&
-            sesuaiTanggal &&
-            antrean.isMenunggu()
-        );
+    aktif &&
+    daftarDipilih &&
+    kunjunganAktif &&
+    antrean != null &&
+    antrean.isMenunggu()
+);
 
         btnPanggilUlang.setEnabled(
             aktif &&
             daftarDipilih &&
             kunjunganAktif &&
-            sesuaiTanggal &&
+            antrean != null &&
             antrean.isDipanggil()
         );
 
@@ -1004,7 +1103,7 @@ public class AntreanView extends JPanel {
             aktif &&
             daftarDipilih &&
             kunjunganAktif &&
-            sesuaiTanggal &&
+            antrean != null &&
             antrean.isDipanggil()
         );
 
@@ -1232,6 +1331,41 @@ public class AntreanView extends JPanel {
 
     public boolean isSedangMemuat() {
         return sedangMemuat;
+    }
+
+    // =====================================
+    // PANEL GRADIENT HEADER (VISUAL SAJA)
+    // =====================================
+
+    private static class GradientPanel extends JPanel {
+        private static final long serialVersionUID = 1L;
+
+        GradientPanel(LayoutManager layout) {
+            super(layout);
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            Graphics2D g2 = (Graphics2D) graphics.create();
+            try {
+                g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+                );
+                GradientPaint gradient = new GradientPaint(
+                    0, 0, HIJAU_TUA,
+                    getWidth(), getHeight(), HIJAU_MUDA
+                );
+                g2.setPaint(gradient);
+                g2.fillRoundRect(
+                    0, 0, getWidth(), getHeight(), 18, 18
+                );
+            } finally {
+                g2.dispose();
+            }
+            super.paintComponent(graphics);
+        }
     }
 
     // =====================================

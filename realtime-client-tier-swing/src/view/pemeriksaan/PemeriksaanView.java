@@ -1,17 +1,14 @@
-
 package view.pemeriksaan;
-
-import model.Pemeriksaan;
-
-import javax.swing.*;
-import javax.swing.table.DefaultTableModel;
 
 import java.awt.*;
 import java.time.LocalDate;
 import java.time.ZoneId;
-
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.JTableHeader;
+import model.Pemeriksaan;
 
 public class PemeriksaanView extends JPanel {
 
@@ -36,7 +33,7 @@ public class PemeriksaanView extends JPanel {
     // =====================================
 
     private final JTextField txtTanggal =
-        new JTextField(tanggalHariIni(), 11);
+    new JTextField("", 11);
 
     private final JButton btnHariIni =
         new JButton("Hari Ini");
@@ -148,13 +145,13 @@ public class PemeriksaanView extends JPanel {
 
     public PemeriksaanView() {
 
-        setLayout(new BorderLayout(10, 10));
+        setLayout(new BorderLayout(8, 8));
 
         setBackground(latar);
 
         setBorder(
             BorderFactory.createEmptyBorder(
-                15, 15, 15, 15
+                10, 10, 10, 10
             )
         );
 
@@ -172,13 +169,13 @@ public class PemeriksaanView extends JPanel {
         bagianAtas.add(buatHeader());
 
         bagianAtas.add(
-            Box.createVerticalStrut(10)
+            Box.createVerticalStrut(6)
         );
 
         bagianAtas.add(buatStatistik());
 
         bagianAtas.add(
-            Box.createVerticalStrut(10)
+            Box.createVerticalStrut(6)
         );
 
         bagianAtas.add(buatFilter());
@@ -207,9 +204,11 @@ public class PemeriksaanView extends JPanel {
 
         panel.setBorder(
             BorderFactory.createEmptyBorder(
-                20, 20, 20, 20
+                12, 18, 12, 18
             )
         );
+        panel.setPreferredSize(new Dimension(0, 88));
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 88));
 
         JLabel judul = new JLabel(
             "MANAJEMEN PELAYANAN PEMERIKSAAN"
@@ -219,7 +218,7 @@ public class PemeriksaanView extends JPanel {
             new Font(
                 "SansSerif",
                 Font.BOLD,
-                24
+                22
             )
         );
 
@@ -257,6 +256,9 @@ public class PemeriksaanView extends JPanel {
         );
 
         panel.setOpaque(false);
+        panel.setPreferredSize(new Dimension(0, 78));
+        panel.setMinimumSize(new Dimension(0, 78));
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 78));
 
         panel.add(
             buatKartuStatistik(
@@ -300,10 +302,13 @@ public class PemeriksaanView extends JPanel {
     ) {
 
         JPanel kartu = new JPanel(
-            new BorderLayout(0, 8)
+            new BorderLayout(0, 3)
         );
 
         kartu.setBackground(Color.WHITE);
+        kartu.setPreferredSize(new Dimension(180, 76));
+        kartu.setMinimumSize(new Dimension(100, 76));
+        kartu.setMaximumSize(new Dimension(Integer.MAX_VALUE, 76));
 
         kartu.setBorder(
             BorderFactory.createCompoundBorder(
@@ -313,7 +318,7 @@ public class PemeriksaanView extends JPanel {
                 ),
 
                 BorderFactory.createEmptyBorder(
-                    15, 15, 15, 15
+                    7, 12, 7, 12
                 )
             )
         );
@@ -336,7 +341,7 @@ public class PemeriksaanView extends JPanel {
             new Font(
                 "SansSerif",
                 Font.BOLD,
-                28
+                23
             )
         );
 
@@ -358,12 +363,15 @@ public class PemeriksaanView extends JPanel {
         JPanel panel = new JPanel(
             new FlowLayout(
                 FlowLayout.LEFT,
-                8,
-                10
+                7,
+                5
             )
         );
 
         panel.setBackground(Color.WHITE);
+        panel.setPreferredSize(new Dimension(0, 58));
+        panel.setMinimumSize(new Dimension(0, 58));
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
 
         panel.setBorder(
             BorderFactory.createLineBorder(
@@ -385,6 +393,8 @@ public class PemeriksaanView extends JPanel {
 
         aturTombol(btnRefresh, hijau);
 
+        txtTanggal.setPreferredSize(new Dimension(150, 32));
+        txtTanggal.setMaximumSize(new Dimension(150, 32));
         panel.add(new JLabel("Tanggal:"));
 
         panel.add(txtTanggal);
@@ -407,64 +417,94 @@ public class PemeriksaanView extends JPanel {
     private JTabbedPane buatAreaTabel() {
 
         aturTabel(tabelDaftar);
-
         aturTabel(tabelRiwayat);
+
+        // Ukuran viewport ditentukan secara eksplisit agar tabel tidak
+        // menyusut menjadi setinggi header ketika data masih sedikit/kosong.
+        JScrollPane scrollDaftar = buatScrollTabel(tabelDaftar);
+        JScrollPane scrollRiwayat = buatScrollTabel(tabelRiwayat);
+
+        tabPemeriksaan.setTabPlacement(JTabbedPane.TOP);
+        tabPemeriksaan.setFont(
+            new Font("SansSerif", Font.BOLD, 13)
+        );
+        tabPemeriksaan.setBackground(latar);
 
         tabPemeriksaan.addTab(
             "Daftar Pasien Pemeriksaan",
-            new JScrollPane(tabelDaftar)
+            scrollDaftar
         );
 
         tabPemeriksaan.addTab(
             "Riwayat Pemeriksaan",
-            new JScrollPane(tabelRiwayat)
+            scrollRiwayat
         );
 
+        // Memastikan komponen induk memberi ruang vertikal yang cukup.
+        tabPemeriksaan.setPreferredSize(new Dimension(1000, 215));
+        tabPemeriksaan.setMinimumSize(new Dimension(300, 200));
+
         return tabPemeriksaan;
+    }
+
+    private JScrollPane buatScrollTabel(JTable tabel) {
+
+        JScrollPane scroll = new JScrollPane(
+            tabel,
+            JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_AS_NEEDED
+        );
+
+        // Header 36 px + 3 baris data (3 x 32 px).
+        // Ruang tetap disediakan meskipun data yang tampil baru 0 atau 1 baris.
+        tabel.setRowHeight(32);
+        tabel.setPreferredScrollableViewportSize(
+            new Dimension(1100, 132)
+        );
+
+        scroll.setPreferredSize(new Dimension(1100, 180));
+        scroll.setMinimumSize(new Dimension(250, 170));
+        scroll.getViewport().setBackground(Color.WHITE);
+        scroll.setBorder(
+            BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(218, 228, 228)),
+                BorderFactory.createEmptyBorder(2, 2, 2, 2)
+            )
+        );
+
+        return scroll;
     }
 
     private void aturTabel(JTable tabel) {
 
         tabel.setRowHeight(32);
-
         tabel.setFillsViewportHeight(true);
-
         tabel.setSelectionMode(
             ListSelectionModel.SINGLE_SELECTION
         );
-
         tabel.setAutoCreateRowSorter(true);
+        tabel.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        tabel.setShowGrid(true);
+        tabel.setGridColor(new Color(225, 234, 233));
+        tabel.setBackground(Color.WHITE);
+        tabel.setForeground(new Color(55, 70, 78));
+        tabel.setSelectionBackground(new Color(208, 235, 231));
+        tabel.setSelectionForeground(new Color(25, 75, 70));
+        tabel.setIntercellSpacing(new Dimension(1, 1));
 
-        tabel.setAutoResizeMode(
-            JTable.AUTO_RESIZE_OFF
+        JTableHeader header = tabel.getTableHeader();
+        header.setPreferredSize(new Dimension(0, 36));
+        header.setBackground(new Color(226, 245, 241));
+        header.setForeground(new Color(15, 85, 78));
+        header.setFont(
+            new Font("SansSerif", Font.BOLD, 13)
         );
+        header.setReorderingAllowed(false);
 
-        tabel.setSelectionBackground(
-            new Color(208, 235, 231)
-        );
-
-        tabel.getTableHeader().setFont(
-            new Font(
-                "SansSerif",
-                Font.BOLD,
-                12
-            )
-        );
-
-        tabel.getTableHeader()
-            .setReorderingAllowed(false);
-
-        for (
-            int i = 0;
-            i < tabel.getColumnCount();
-            i++
-        ) {
-
+        for (int i = 0; i < tabel.getColumnCount(); i++) {
             tabel.getColumnModel()
                 .getColumn(i)
-                .setPreferredWidth(
-                    i == 2 ? 180 : 145
-                );
+                .setPreferredWidth(i == 2 ? 210 : 155);
         }
     }
 
@@ -566,13 +606,17 @@ public class PemeriksaanView extends JPanel {
             )
         );
 
+        // Hilangkan garis/outline bawaan Look & Feel yang membuat
+        // sudut tombol tampak seperti terpotong atau memiliki bingkai putih.
         tombol.setFocusPainted(false);
-
+        tombol.setBorderPainted(false);
+        tombol.setContentAreaFilled(true);
         tombol.setOpaque(true);
-
+        tombol.setRolloverEnabled(false);
+        tombol.setMargin(new Insets(0, 0, 0, 0));
         tombol.setBorder(
             BorderFactory.createEmptyBorder(
-                12, 14, 12, 14
+                8, 12, 8, 12
             )
         );
 
@@ -1101,22 +1145,18 @@ public class PemeriksaanView extends JPanel {
             terpilih != null
         );
 
-        btnMulai.setEnabled(
+       btnMulai.setEnabled(
 
-            aktif &&
+    aktif &&
 
-            bolehKelola &&
+    bolehKelola &&
 
-            daftarAktif &&
+    daftarAktif &&
 
-            p != null &&
+    p != null &&
 
-            p.bisaMulaiPemeriksaan() &&
-
-            tanggalHariIni().equals(
-                p.getTanggalKunjungan()
-            )
-        );
+    p.bisaMulaiPemeriksaan()
+);
 
         boolean bisaKelolaPemeriksaan =
 

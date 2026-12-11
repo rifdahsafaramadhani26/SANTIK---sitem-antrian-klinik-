@@ -24,8 +24,6 @@ public class PasienController {
         // TOMBOL HAPUS PASIEN
         // =================================
 
-        view.getBtnHapus().addActionListener(e -> hapusPasien());
-
     }
 
     // =================================

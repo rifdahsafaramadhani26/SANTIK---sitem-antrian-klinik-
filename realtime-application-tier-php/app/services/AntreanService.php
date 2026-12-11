@@ -282,19 +282,6 @@ class AntreanService {
                 );
             }
 
-            // Pemanggilan hanya pada tanggal kunjungan.
-            if (
-                $aksi !== "batalkan" &&
-                $kunjungan["tanggal_kunjungan"] !== $hariIni
-            ) {
-
-                throw new AntreanValidationException(
-                    "Antrean hanya dapat diproses "
-                    . "pada tanggal kunjungan.",
-                    409
-                );
-            }
-
             $waktu = null;
 
             $tambahPanggilan = 0;

@@ -1375,7 +1375,7 @@ aturTombolMenu(btnKeluar);
 
         dashboard.setBorder(
             BorderFactory.createEmptyBorder(
-                12, 14, 12, 14
+                6, 14, 6, 14
             )
         );
 
@@ -1422,7 +1422,7 @@ aturTombolMenu(btnKeluar);
                 ),
 
                 BorderFactory.createEmptyBorder(
-                    13, 20, 13, 20
+                    9, 20, 9, 20
                 )
             )
         );
@@ -1431,10 +1431,11 @@ aturTombolMenu(btnKeluar);
             Component.LEFT_ALIGNMENT
         );
 
+        // Tinggi banner dibuat cukup agar seluruh teks sapaan tampil utuh.
         banner.setMaximumSize(
             new Dimension(
                 Integer.MAX_VALUE,
-                155
+                160
             )
         );
 
@@ -1527,7 +1528,7 @@ aturTombolMenu(btnKeluar);
 
         banner.add(lblStudiKasus);
 
-        banner.add(Box.createVerticalStrut(10));
+        banner.add(Box.createVerticalStrut(6));
 
         banner.add(lblSapaanDashboard);
 
@@ -1537,7 +1538,7 @@ aturTombolMenu(btnKeluar);
 
         isi.add(banner);
 
-        isi.add(Box.createVerticalStrut(10));
+        isi.add(Box.createVerticalStrut(6));
 
         // =================================
         // PROFIL PUSKESMAS DAN ALAMAT
@@ -1557,7 +1558,7 @@ aturTombolMenu(btnKeluar);
                 ),
 
                 BorderFactory.createEmptyBorder(
-                    11, 15, 11, 15
+                    8, 15, 8, 15
                 )
             )
         );
@@ -1569,7 +1570,7 @@ aturTombolMenu(btnKeluar);
         profil.setMaximumSize(
             new Dimension(
                 Integer.MAX_VALUE,
-                112
+                94
             )
         );
 
@@ -1622,7 +1623,7 @@ aturTombolMenu(btnKeluar);
 
         isi.add(profil);
 
-        isi.add(Box.createVerticalStrut(10));
+        isi.add(Box.createVerticalStrut(6));
 
         // =================================
         // INFORMASI LAYANAN SANTIK
@@ -1661,17 +1662,17 @@ aturTombolMenu(btnKeluar);
         );
 
         kartuPanel.setPreferredSize(
-            new Dimension(900, 150)
+            new Dimension(900, 122)
         );
 
         kartuPanel.setMinimumSize(
-            new Dimension(0, 150)
+            new Dimension(0, 122)
         );
 
         kartuPanel.setMaximumSize(
             new Dimension(
                 Integer.MAX_VALUE,
-                150
+                122
             )
         );
 
@@ -1707,7 +1708,7 @@ aturTombolMenu(btnKeluar);
 
         isi.add(kartuPanel);
 
-        isi.add(Box.createVerticalStrut(10));
+        isi.add(Box.createVerticalStrut(6));
 
         // =================================
         // CATATAN DASHBOARD
@@ -1729,7 +1730,7 @@ aturTombolMenu(btnKeluar);
                 ),
 
                 BorderFactory.createEmptyBorder(
-                    9, 13, 9, 13
+                    7, 13, 7, 13
                 )
             )
         );
@@ -1741,7 +1742,7 @@ aturTombolMenu(btnKeluar);
         catatan.setMaximumSize(
             new Dimension(
                 Integer.MAX_VALUE,
-                58
+                52
             )
         );
 

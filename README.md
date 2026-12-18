@@ -101,33 +101,33 @@ Folder: [`realtime-websocket-server/`](./realtime-websocket-server/)
 
 ## Akun Login untuk Pengujian
 
-Berikut merupakan akun yang dapat digunakan untuk mencoba aplikasi
-SANTIK berdasarkan masing-masing role.
+Berikut adalah akun demo yang dapat digunakan untuk masuk ke aplikasi
+SANTIK. Pilih akun sesuai dengan role yang ingin diuji.
 
-### 1. Login Admin
+### Admin
 
-  No.   Username         Password
+   No.  Username         Password
   ----- ---------------- --------------------
-  1     `admin`          `SantikAdmin2026!`
-  2     `rani Permana`   `rani123`
+    1   `admin`          `SantikAdmin2026!`
+    2   `rani Permana`   `rani123`
 
-### 2. Login Petugas
+### Petugas
 
-  No.   Username         Password
+   No.  Username         Password
   ----- ---------------- --------------
-  1     `petugas coba`   `petugas123`
+    1   `petugas coba`   `petugas123`
 
-### 3. Login Dokter
+### Dokter
 
-  No.   Username        Password
+   No.  Username        Password
   ----- --------------- ---------------
-  1     `Dokter_coba`   `dokter123`
-  2     `shevrina`      `shevrina123`
+    1   `Dokter_coba`   `dokter123`
+    2   `shevrina`      `shevrina123`
 
-> **Catatan:** Akun di atas disediakan untuk keperluan demonstrasi dan
-> pengujian aplikasi. Jangan menggunakan atau mengunggah password akun
-> produksi ke repository publik. Untuk penggunaan sebenarnya, gunakan
-> akun masing-masing dan ganti password bawaan.
+> **Catatan:** Akun di atas digunakan untuk demonstrasi dan pengujian
+> aplikasi. Jangan gunakan password ini untuk akun pribadi atau
+> produksi. Jika repository bersifat publik, sebaiknya gunakan akun demo
+> khusus dan ganti password setelah pengujian.
 
 ## Alur Komunikasi Sistem
 

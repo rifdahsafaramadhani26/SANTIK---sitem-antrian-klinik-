@@ -223,13 +223,21 @@ public class KunjunganView extends JPanel {
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.getViewport().setBackground(Color.WHITE);
         scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.setPreferredSize(new Dimension(0, 320));
 
         cardRiwayat.add(headerRiwayat, BorderLayout.NORTH);
         cardRiwayat.add(scroll, BorderLayout.CENTER);
 
         panelUtama.add(cardForm, BorderLayout.NORTH);
         panelUtama.add(cardRiwayat, BorderLayout.CENTER);
-        add(panelUtama, BorderLayout.CENTER);
+
+        JScrollPane scrollHalaman = new JScrollPane(panelUtama);
+        scrollHalaman.setBorder(BorderFactory.createEmptyBorder());
+        scrollHalaman.getViewport().setBackground(new Color(242, 248, 248));
+        scrollHalaman.getVerticalScrollBar().setUnitIncrement(16);
+        scrollHalaman.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+
+        add(scrollHalaman, BorderLayout.CENTER);
 
         // Akses awal tetap sama seperti kode asli.
         aturAksesTampilan(false);

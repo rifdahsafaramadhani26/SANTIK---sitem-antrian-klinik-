@@ -1768,6 +1768,7 @@ aturTombolMenu(btnKeluar);
         );
 
         isi.add(catatan);
+        isi.add(Box.createVerticalStrut(20));
 
         // =================================
         // SCROLL DASHBOARD
@@ -1793,37 +1794,7 @@ aturTombolMenu(btnKeluar);
         );
 
         scroll.getVerticalScrollBar()
-            .setUnitIncrement(14);
-
-        scroll.getViewport().addComponentListener(
-
-            new java.awt.event.ComponentAdapter() {
-
-                @Override
-                public void componentResized(
-                    java.awt.event.ComponentEvent e
-                ) {
-
-                    int lebar =
-                        scroll.getViewport().getWidth();
-
-                    if (lebar > 0) {
-
-                        isi.setPreferredSize(
-
-                            new Dimension(
-
-                                lebar,
-
-                                isi.getPreferredSize().height
-                            )
-                        );
-
-                        isi.revalidate();
-                    }
-                }
-            }
-        );
+            .setUnitIncrement(16);
 
         dashboard.add(
             scroll,
